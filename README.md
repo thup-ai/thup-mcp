@@ -15,6 +15,10 @@
 
 ![THUP.AI MCP Interactive Agent CLI Demo — Client-LLM Multi-Choice Popup, Exact Credit Quote, Inline Harbor Family Before/After Slider](./docs/media/demo-mcp-workflow.webp)
 
+### 1:1 Native Detail Output Proof *(Click to Inspect Full-Size Pixels)*
+
+[![THUP.AI Quick Restore 1:1 Native Detail Comparison — Harbor Family Portrait](./docs/media/harbor-family-1to1-detail.webp)](https://thup.ai/en/gallery/harbor-family-portrait)
+
 ---
 
 ## Native Client-LLM Interactive Q&A + Instant Before/After Preview

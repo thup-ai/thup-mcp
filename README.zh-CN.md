@@ -15,6 +15,10 @@
 
 ![THUP.AI MCP 终端交互演示 — 客户端多选弹窗、精准报价与港口合影内嵌对比滑块](./docs/media/demo-mcp-workflow.webp)
 
+### 1:1 原尺寸局部清晰度实拍对照 *（点击可放大查看原像素）*
+
+[![THUP.AI 快速修复 1:1 原尺寸局部细节对照 — 港口边的一家四口](./docs/media/harbor-family-1to1-detail.webp)](https://thup.ai/zh/gallery/harbor-family-portrait)
+
 ---
 
 ## 客户端原生多轮弹窗问答 + 修复后即刻滑动对比（服务端 LLM 零成本）
