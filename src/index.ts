@@ -24,6 +24,8 @@ export {
   type SupportedMime,
 } from "./image-header.js";
 export {
+  buildClientGuidedInterview,
+  formatClientConfig,
   MCP_PROTOCOL_VERSION,
   SERVER_NAME,
   SERVER_VERSION,
@@ -31,4 +33,5 @@ export {
   ThupMcpServer,
   type JsonRpcRequest,
   type JsonRpcResponse,
+  type SupportedHostClient,
 } from "./server.js";

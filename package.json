@@ -17,6 +17,9 @@
   "files": [
     "dist",
     "skills",
+    "dsh",
+    "plugin.json",
+    "mcp_config.json",
     "README.md",
     "README.zh-CN.md",
     "LICENSE"
@@ -27,7 +30,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
     "prepublishOnly": "bun run build"
   },
   "keywords": [
@@ -35,9 +38,13 @@
     "mcp-server",
     "model-context-protocol",
     "agent-skills",
+    "antigravity",
+    "agy",
     "claude-code",
     "cursor",
     "codex",
+    "dsh",
+    "deepseek-harness",
     "photo-restoration",
     "image-restoration",
     "pureframe",

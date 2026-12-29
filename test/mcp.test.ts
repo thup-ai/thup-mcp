@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import {
+  formatClientConfig,
   inspectImageBytes,
   PRICING_URL,
   SETTINGS_URL,
@@ -74,11 +75,24 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
     width: number;
     height: number;
     recommendation: { imageSize: string; denoiseMode: string };
+    clientGuidedInterview: {
+      mode: string;
+      serverLlmCost: number;
+      maxRounds: number;
+      nativePopupTools: { agy: string; claudeCode: string; dsh: string };
+      rounds: { round: number }[];
+    };
   };
   expect(parsed.width).toBe(1600);
   expect(parsed.height).toBe(1200);
   expect(parsed.recommendation.imageSize).toBe("4K");
   expect(parsed.recommendation.denoiseMode).toBe("auto");
+  expect(parsed.clientGuidedInterview.mode).toBe("client_llm_adaptive_qa");
+  expect(parsed.clientGuidedInterview.serverLlmCost).toBe(0);
+  expect(parsed.clientGuidedInterview.maxRounds).toBe(3);
+  expect(parsed.clientGuidedInterview.nativePopupTools.agy).toBe("ask_question");
+  expect(parsed.clientGuidedInterview.nativePopupTools.claudeCode).toBe("AskUserQuestion");
+  expect(parsed.clientGuidedInterview.rounds.map((r) => r.round)).toEqual([1, 2, 3]);
 
   // Hosted tool without key returns actionable SETTINGS_URL guidance
   const balRes = await server.handleRequest({
@@ -260,4 +274,25 @@ test("OUT_OF_CREDITS surfaces pricing URL cleanly", async () => {
   expect(out.isError).toBe(true);
   expect(out.content[0]!.text).toContain("OUT_OF_CREDITS");
   expect(out.content[0]!.text).toContain(PRICING_URL);
+});
+
+test("formatClientConfig generates valid configs for AGY, DSH, Claude Code, Cursor, and Codex", () => {
+  const agy = JSON.parse(formatClientConfig("agy")) as {
+    mcpServers: Record<string, { command: string; args: string[] }>;
+  };
+  expect(agy.mcpServers["thup-ai"]?.command).toBe("npx");
+  expect(agy.mcpServers["thup-ai"]?.args).toEqual(["-y", "@thup-ai/mcp"]);
+
+  const cursor = JSON.parse(formatClientConfig("cursor")) as {
+    mcpServers: Record<string, { type?: string }>;
+  };
+  expect(cursor.mcpServers["thup-ai"]?.type).toBe("stdio");
+
+  const dsh = formatClientConfig("dsh");
+  expect(dsh).toContain("@deepseek-ai/dsh-mcp-client");
+  expect(dsh).toContain("serverName: thup-ai");
+  expect(dsh).toContain("THUP_API_KEY: !!js 'process.env.THUP_API_KEY'");
+
+  expect(formatClientConfig("claude")).toContain("claude mcp add");
+  expect(formatClientConfig("codex")).toContain("codex mcp add");
 });

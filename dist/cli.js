@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
-import { SERVER_NAME, SERVER_VERSION, ThupMcpServer, } from "./server.js";
+import { formatClientConfig, SERVER_NAME, SERVER_VERSION, ThupMcpServer, } from "./server.js";
 const arg = process.argv[2];
+const subArg = process.argv[3];
 if (arg === "--version" || arg === "-v") {
     console.log(`${SERVER_NAME} ${SERVER_VERSION}`);
     process.exit(0);
@@ -10,8 +11,16 @@ if (arg === "--help" || arg === "-h") {
     console.log(`${SERVER_NAME} ${SERVER_VERSION} — THUP.AI Quick Restore MCP Server
 
 Usage:
-  npx -y @thup-ai/mcp             Start stdio MCP server (for Claude Code, Cursor, Codex)
-  npx -y @thup-ai/mcp config      Print generic mcpServers JSON snippet
+  npx -y @thup-ai/mcp                 Start stdio MCP server (AGY, Claude Code, Cursor, Codex, DSH)
+  npx -y @thup-ai/mcp config [client] Print ready-to-paste config for:
+                                      agy | claude | cursor | codex | dsh
+
+Examples:
+  npx -y @thup-ai/mcp config agy      Antigravity (~/.gemini/config/mcp_config.json)
+  npx -y @thup-ai/mcp config dsh      DeepSeek Harness (~/.dsh/profiles/<profile>/cordis.patch.yml)
+  npx -y @thup-ai/mcp config cursor   Cursor (.cursor/mcp.json)
+  npx -y @thup-ai/mcp config claude   Claude Code CLI command
+  npx -y @thup-ai/mcp config codex    Codex CLI command
 
 Environment:
   THUP_API_KEY       Personal API key (thup_sk_...) from https://thup.ai/en/dashboard/settings
@@ -21,17 +30,7 @@ Environment:
     process.exit(0);
 }
 if (arg === "config") {
-    console.log(JSON.stringify({
-        mcpServers: {
-            "thup-ai": {
-                command: "npx",
-                args: ["-y", "@thup-ai/mcp"],
-                env: {
-                    THUP_API_KEY: "thup_sk_YOUR_API_KEY",
-                },
-            },
-        },
-    }, null, 2));
+    console.log(formatClientConfig(subArg));
     process.exit(0);
 }
 const server = new ThupMcpServer();

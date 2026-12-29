@@ -1,0 +1,9 @@
+{
+  "name": "thup-ai",
+  "author": {
+    "name": "THUP.AI Engineering",
+    "url": "https://thup.ai"
+  },
+  "homepage": "https://thup.ai",
+  "repository": "https://github.com/thup-ai/thup-mcp"
+}

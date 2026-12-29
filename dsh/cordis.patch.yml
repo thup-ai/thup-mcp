@@ -1,0 +1,14 @@
+# DeepSeek Harness (dsh) MCP plugin patch for THUP.AI Quick Restore
+# Merge into ~/.dsh/profiles/<profile>/cordis.patch.yml and export THUP_API_KEY in your shell.
+- insert:
+    - id: mcp-thup-ai
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: thup-ai
+        transport: stdio
+        command: npx
+        args:
+          - '-y'
+          - '@thup-ai/mcp'
+        env:
+          THUP_API_KEY: !!js 'process.env.THUP_API_KEY'

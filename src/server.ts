@@ -24,6 +24,252 @@ export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const SERVER_NAME = "@thup-ai/mcp";
 export const SERVER_VERSION = "1.0.0";
 
+export type SupportedHostClient = "agy" | "claude" | "cursor" | "codex" | "dsh";
+
+/**
+ * Scheme B (zero server LLM cost): local 1-3 round adaptive Q&A blueprint.
+ * The host agent's own multimodal LLM inspects the photo and presents native clickable
+ * question popups (ask_question in Antigravity/AGY, AskUserQuestion in Claude Code,
+ * Cursor/DSH choice prompts, or numbered options in plain CLI) before quoting.
+ */
+export function buildClientGuidedInterview(longEdge: number) {
+  const recSize = longEdge >= 1200 ? "4K" : "2K";
+  const recDenoise = longEdge >= 900 ? "auto" : "off";
+  return {
+    mode: "client_llm_adaptive_qa",
+    serverLlmCost: 0,
+    maxRounds: 3,
+    nativePopupTools: {
+      agy: "ask_question",
+      claudeCode: "AskUserQuestion",
+      cursor: "interactive choice prompt",
+      dsh: "interactive choice prompt",
+      fallbackCli: "concise numbered choices",
+    },
+    instructions:
+      "Inspect the local image visually using your own host LLM (zero THUP.AI server LLM calls). " +
+      "Run 1 to 3 concise multiple-choice rounds via your host's native clickable question UI. " +
+      "Converge early: skip rounds already specified by the user or irrelevant to the image (for example, omit colorization on a color photo).",
+    rounds: [
+      {
+        round: 1,
+        title: "Damage & Color Intent",
+        questions: [
+          {
+            id: "operations",
+            multiSelect: true,
+            prompt: "Which restoration steps should be applied?",
+            options: [
+              {
+                value: "damage_cleanup",
+                label: "Repair scratches, dust, tears & stains (Recommended)",
+              },
+              {
+                value: "clarity",
+                label: "Restore sharpness & facial detail (Recommended)",
+              },
+              {
+                value: "color_correction",
+                label: "Fix yellowing, fading & color cast (Recommended)",
+              },
+              {
+                value: "descreen",
+                label: "Remove halftone print dots or embossed silk paper texture",
+              },
+              {
+                value: "dehaze",
+                label: "Clear heavy haze, glare veil, or low-contrast fog",
+              },
+              {
+                value: "lighting_glare",
+                label: "Fix flash reflections & uneven lighting",
+              },
+            ],
+          },
+          {
+            id: "colorIntent",
+            multiSelect: false,
+            condition: "Ask when the photo is B&W, faded sepia, or monochrome.",
+            prompt: "How should color be handled?",
+            options: [
+              {
+                value: "colorize:natural",
+                label: "Colorize — Natural Period (Recommended for B&W)",
+              },
+              {
+                value: "colorize:warm_vintage",
+                label: "Colorize — Warm Vintage",
+              },
+              {
+                value: "colorize:soft_pastel",
+                label: "Colorize — Soft Pastel",
+              },
+              {
+                value: "monochrome:clean_bw",
+                label: "Keep Monochrome — Clean Archival B&W",
+              },
+              {
+                value: "monochrome:warm_sepia",
+                label: "Keep Monochrome — Warm Sepia",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        round: 2,
+        title: "Grain & Texture (THUP PureFrame)",
+        condition:
+          "Ask when the scan has visible silver-halide film grain or noise; otherwise default to denoiseMode='auto'.",
+        questions: [
+          {
+            id: "denoiseMode",
+            multiSelect: false,
+            prompt: "How should film grain and 4K texture be handled?",
+            options: [
+              {
+                value: "auto",
+                label:
+                  recDenoise === "auto"
+                    ? "THUP PureFrame Auto (Recommended) — cleans grainy scans, leaves clean photos untouched"
+                    : "THUP PureFrame Auto — automatic grain detection",
+              },
+              {
+                value: "light",
+                label: "Light — gentle cleanup, keeps fine film grain",
+              },
+              {
+                value: "strong",
+                label: "Strong — deeper smoothing for heavy grain/noise",
+              },
+              {
+                value: "off",
+                label:
+                  recDenoise === "off"
+                    ? "Off (Recommended for small <900px photos) — keep original grain"
+                    : "Off — keep original film grain untouched",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        round: 3,
+        title: "Output Resolution & Format",
+        condition: "Skip if the user already specified 2K/4K and format.",
+        questions: [
+          {
+            id: "imageSize",
+            multiSelect: false,
+            prompt: "Choose target output resolution:",
+            options: [
+              {
+                value: "4K",
+                label:
+                  recSize === "4K"
+                    ? "4K Archival (Recommended, 4 credits)"
+                    : "4K Archival (4 credits)",
+              },
+              {
+                value: "2K",
+                label:
+                  recSize === "2K"
+                    ? "2K Standard (Recommended, 2 credits)"
+                    : "2K Standard (2 credits)",
+              },
+              {
+                value: "1K",
+                label: "1K Compact (2 credits)",
+              },
+            ],
+          },
+          {
+            id: "outputFormat",
+            multiSelect: false,
+            prompt: "Choose output file format:",
+            options: [
+              { value: "jpeg", label: "JPEG (Recommended, compact)" },
+              { value: "png", label: "PNG (Lossless)" },
+            ],
+          },
+        ],
+      },
+    ],
+    finalConfirmationGate:
+      "After answers are collected, call thup_quote_restore, display the exact creditCost and outputDimensions in a confirmation prompt (Confirm & Restore vs Cancel), and ONLY call thup_start_restore with userConfirmedCost=true after explicit user confirmation.",
+  };
+}
+
+/** Generate ready-to-paste client configuration snippets for supported AI coding agents. */
+export function formatClientConfig(target?: string): string {
+  const normalized = (target ?? "").trim().toLowerCase();
+  switch (normalized) {
+    case "dsh":
+    case "deepseek":
+    case "deepseek-harness":
+      return [
+        "# Add to ~/.dsh/profiles/<profile>/cordis.patch.yml",
+        "# Export THUP_API_KEY=thup_sk_YOUR_API_KEY in your shell before starting dsh.",
+        "- insert:",
+        "    - id: mcp-thup-ai",
+        "      name: '@deepseek-ai/dsh-mcp-client'",
+        "      config:",
+        "        serverName: thup-ai",
+        "        transport: stdio",
+        "        command: npx",
+        "        args:",
+        "          - '-y'",
+        "          - '@thup-ai/mcp'",
+        "        env:",
+        "          THUP_API_KEY: !!js 'process.env.THUP_API_KEY'",
+      ].join("\n");
+
+    case "claude":
+    case "claude-code":
+      return "claude mcp add --scope user thup-ai -e THUP_API_KEY=thup_sk_YOUR_API_KEY -- npx -y @thup-ai/mcp";
+
+    case "codex":
+      return "codex mcp add thup-ai --env THUP_API_KEY=thup_sk_YOUR_API_KEY -- npx -y @thup-ai/mcp";
+
+    case "cursor":
+      return JSON.stringify(
+        {
+          mcpServers: {
+            "thup-ai": {
+              type: "stdio",
+              command: "npx",
+              args: ["-y", "@thup-ai/mcp"],
+              env: {
+                THUP_API_KEY: "thup_sk_YOUR_API_KEY",
+              },
+            },
+          },
+        },
+        null,
+        2,
+      );
+
+    case "agy":
+    case "antigravity":
+    default:
+      return JSON.stringify(
+        {
+          mcpServers: {
+            "thup-ai": {
+              command: "npx",
+              args: ["-y", "@thup-ai/mcp"],
+              env: {
+                THUP_API_KEY: "thup_sk_YOUR_API_KEY",
+              },
+            },
+          },
+        },
+        null,
+        2,
+      );
+  }
+}
+
 export interface JsonRpcRequest {
   jsonrpc?: string;
   id?: string | number | null;
@@ -42,7 +288,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "thup_inspect_photo",
     description:
-      "FREE local tool (zero account, zero network). Inspects a local JPEG/PNG/WebP photo's dimensions, file size, aspect ratio, and recommends THUP.AI Quick Restore settings (2K vs 4K and THUP PureFrame Auto).",
+      "FREE local tool (zero account, zero network, zero server LLM cost). Inspects a local JPEG/PNG/WebP photo's dimensions, file size, aspect ratio, recommends 2K/4K + THUP PureFrame Auto, and returns a 1-3 round adaptive multiple-choice question blueprint for your host agent LLM.",
     inputSchema: {
       type: "object",
       properties: {
@@ -277,6 +523,7 @@ export class ThupMcpServer {
                 ? "Eligible for THUP PureFrame Auto (4.2 MP zero-downscale): clean photos stay untouched while grainy film is cleaned automatically."
                 : "Small photo (<900 px long edge): THUP PureFrame Auto stays bypassed to protect small facial features.",
           },
+          clientGuidedInterview: buildClientGuidedInterview(longEdge),
           hostedRestoreDocs: {
             apiKeySettings: SETTINGS_URL,
             pricing: PRICING_URL,

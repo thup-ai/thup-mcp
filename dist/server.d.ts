@@ -2,6 +2,66 @@ import { type ThupClientConfig } from "./client.js";
 export declare const MCP_PROTOCOL_VERSION = "2024-11-05";
 export declare const SERVER_NAME = "@thup-ai/mcp";
 export declare const SERVER_VERSION = "1.0.0";
+export type SupportedHostClient = "agy" | "claude" | "cursor" | "codex" | "dsh";
+/**
+ * Scheme B (zero server LLM cost): local 1-3 round adaptive Q&A blueprint.
+ * The host agent's own multimodal LLM inspects the photo and presents native clickable
+ * question popups (ask_question in Antigravity/AGY, AskUserQuestion in Claude Code,
+ * Cursor/DSH choice prompts, or numbered options in plain CLI) before quoting.
+ */
+export declare function buildClientGuidedInterview(longEdge: number): {
+    mode: string;
+    serverLlmCost: number;
+    maxRounds: number;
+    nativePopupTools: {
+        agy: string;
+        claudeCode: string;
+        cursor: string;
+        dsh: string;
+        fallbackCli: string;
+    };
+    instructions: string;
+    rounds: ({
+        round: number;
+        title: string;
+        questions: ({
+            id: string;
+            multiSelect: boolean;
+            prompt: string;
+            options: {
+                value: string;
+                label: string;
+            }[];
+            condition?: undefined;
+        } | {
+            id: string;
+            multiSelect: boolean;
+            condition: string;
+            prompt: string;
+            options: {
+                value: string;
+                label: string;
+            }[];
+        })[];
+        condition?: undefined;
+    } | {
+        round: number;
+        title: string;
+        condition: string;
+        questions: {
+            id: string;
+            multiSelect: boolean;
+            prompt: string;
+            options: {
+                value: string;
+                label: string;
+            }[];
+        }[];
+    })[];
+    finalConfirmationGate: string;
+};
+/** Generate ready-to-paste client configuration snippets for supported AI coding agents. */
+export declare function formatClientConfig(target?: string): string;
 export interface JsonRpcRequest {
     jsonrpc?: string;
     id?: string | number | null;
@@ -20,7 +80,7 @@ export interface JsonRpcResponse {
 }
 export declare const TOOL_DEFINITIONS: readonly [{
     readonly name: "thup_inspect_photo";
-    readonly description: "FREE local tool (zero account, zero network). Inspects a local JPEG/PNG/WebP photo's dimensions, file size, aspect ratio, and recommends THUP.AI Quick Restore settings (2K vs 4K and THUP PureFrame Auto).";
+    readonly description: "FREE local tool (zero account, zero network, zero server LLM cost). Inspects a local JPEG/PNG/WebP photo's dimensions, file size, aspect ratio, recommends 2K/4K + THUP PureFrame Auto, and returns a 1-3 round adaptive multiple-choice question blueprint for your host agent LLM.";
     readonly inputSchema: {
         readonly type: "object";
         readonly properties: {

@@ -1,7 +1,7 @@
 ---
 name: thup-restore
-description: Restore archival, damaged, faded, halftone, or grainy photographs to 2K/4K using THUP.AI Quick Restore (with THUP PureFrame 4.2 MP worm-artifact suppression and 2D FFT descreening) via the @thup-ai/mcp server. Use when the user asks to restore, de-scratch, denoise, descreen, dehaze, upscale to 2K/4K, or colorize a local photograph.
-compatibility: Local photo inspection (thup_inspect_photo) runs offline with zero account. Hosted 2K/4K Quick Restore requires THUP_API_KEY (generated at https://thup.ai/en/dashboard/settings) and purchased THUP.AI credits.
+description: Restore archival, damaged, faded, halftone, or grainy photographs to 2K/4K using THUP.AI Quick Restore (THUP PureFrame 4.2 MP + 2D FFT descreening) via @thup-ai/mcp. Guides the host agent's own LLM through 1-3 adaptive clickable multiple-choice rounds (zero extra server LLM cost) before quoting and restoring.
+compatibility: Works with Antigravity (AGY), Claude Code, Cursor, Codex, DeepSeek Harness (DSH), and any MCP client. Local photo inspection (thup_inspect_photo) runs offline with zero account; hosted 2K/4K Quick Restore requires THUP_API_KEY (https://thup.ai/en/dashboard/settings) and purchased THUP.AI credits.
 metadata:
   version: "1.0.0"
   homepage: "https://thup.ai"
@@ -10,26 +10,48 @@ metadata:
 
 # THUP.AI Quick Restore Skill
 
-Restore old or damaged photographs directly from Claude Code, Cursor, Codex, or any MCP client using THUP.AI's production Quick Restore pipeline (THUP PureFrame + 2D FFT descreening + 2K/4K archival restoration).
+Restore old, faded, scratched, halftone, or grainy photographs directly from **Antigravity (AGY)**, **Claude Code**, **Cursor**, **Codex**, **DeepSeek Harness (DSH)**, or any MCP client using THUP.AI's production Quick Restore pipeline (THUP PureFrame 4.2 MP + edge-native 2D FFT descreening + 2K/4K archival restoration).
 
 ## Local vs. Hosted Tools
 
 | Tool | Account / Credits | Purpose |
 | :--- | :--- | :--- |
-| `thup_inspect_photo` | **Free (local, offline)** | Inspect local JPEG/PNG/WebP dimensions, size limit, and recommended 2K/4K + PureFrame preset |
+| `thup_inspect_photo` | **Free (local, offline, $0 LLM)** | Parse local JPEG/PNG/WebP dimensions, verify `<= 10 MB`, recommend 2K/4K + PureFrame Auto, and return the 1-3 round `clientGuidedInterview` blueprint |
 | `thup_account_balance` | Requires `THUP_API_KEY` | Check available purchased credits and 2K/4K rates |
-| `thup_quote_restore` | Requires `THUP_API_KEY` (read-only) | Upload local photo directly to THUP.AI and return exact credit quote + signed `quoteToken` |
+| `thup_quote_restore` | Requires `THUP_API_KEY` (read-only) | Stream local photo bytes directly to `api.thup.ai` (zero Base64 bloat) and return exact credit cost + signed `quoteToken` |
 | `thup_start_restore` | **Spends purchased credits** | Submit the quoted Quick Restore job (auto-refunds on failure) |
-| `thup_get_restore_result` | Requires `THUP_API_KEY` | Check job status and download finished 2K/4K output directly to disk |
+| `thup_get_restore_result` | Requires `THUP_API_KEY` | Poll job status (`>= 5s`) and download the finished 2K/4K output directly to local disk |
 
-## Mandatory Rules
+## Host-LLM Interactive Q&A Workflow (1-3 Adaptive Rounds, Zero Server LLM Cost)
 
-1. **Always inspect first (optional but fast)**: Call `thup_inspect_photo` to verify the file is JPEG/PNG/WebP and `<= 10 MB` before uploading.
-2. **Always quote before spending**: Call `thup_quote_restore` first. Show the user the exact `creditCost` (2 credits for 1K/2K, 4 credits for 4K), target `outputDimensions`, enabled `operations`, and `denoiseMode`.
-3. **Never spend credits without explicit user confirmation**: Do NOT call `thup_start_restore` until the user explicitly approves the quoted credit cost. Only then pass `userConfirmedCost: true`.
-4. **Handle `OUT_OF_CREDITS` and `MISSING_API_KEY` cleanly**:
-   - If `MISSING_API_KEY` is returned, direct the user to `https://thup.ai/en/dashboard/settings` (Settings → API key) to create a `thup_sk_...` key and stop.
-   - If `OUT_OF_CREDITS` is returned, display the pricing link `https://thup.ai/en/pricing` (one-time non-expiring credit packs, no subscription) and stop — do not retry with lower resolution unless the user asks.
-5. **Respect polite polling**: Wait at least **5 seconds** between `thup_get_restore_result` calls until `state` is `completed` or `failed`. Pass `saveToPath` to write the restored file directly to local disk.
-6. **Keep `supplement` in concise English**: If passing an optional `supplement` note, write it in concise English regardless of the conversation language.
-7. **Default PureFrame settings**: Keep `denoise` enabled with `denoiseMode: "auto"` by default so clean photographs pass through untouched while grainy archival scans are protected from 4K worm artifacts. Omit `denoise` only if the user explicitly asks to keep original film grain.
+Your host coding agent already has its own multimodal LLM—do **not** rely on any extra server-side LLM analysis endpoint. Follow this lightweight adaptive flow:
+
+1. **Inspect locally first**:
+   - Call `thup_inspect_photo` on the local file (free, offline, verifies `<= 10 MB` and gives `recommendation` + `clientGuidedInterview`).
+   - If your host supports reading images directly, inspect the local photo visually yourself so your choices match actual visible defects (scratches, yellowing, halftone print weave, film grain, or B&W vs. color).
+2. **Run 1-3 adaptive clickable multiple-choice rounds (converge early!)**:
+   - Use your host client's **native interactive choice popup** whenever available:
+     - **Antigravity (AGY)**: `ask_question` tool (supports multi-select & single-select cards with `(Recommended)` labels)
+     - **Claude Code**: `AskUserQuestion` tool
+     - **Cursor / DeepSeek Harness (DSH)**: native interactive selection prompt
+     - **Plain CLI fallback**: concise numbered choices (`1 / 2 / 3`)
+   - Follow the `clientGuidedInterview` rounds from `thup_inspect_photo`, **skipping any round that is unnecessary or already answered by the user**:
+     - **Round 1 — Damage & Color Intent**: core operations multi-select (`damage_cleanup`, `clarity`, `color_correction`, plus `descreen` if halftone/silk-paper texture is visible, `dehaze` if foggy, `lighting_glare` if glare/flash spots appear) + B&W colorization choice (`colorizeStyle`: `natural` / `warm_vintage` / `soft_pastel` vs `monochromeTone`: `clean_bw` / `warm_sepia`) **only if the photo is monochrome/faded sepia**.
+     - **Round 2 — Film Grain / Texture (`THUP PureFrame`)**: ask if the photo shows noticeable grain/noise or if the user cares about texture (`auto` Recommended / `light` / `strong` / `off`); otherwise default to `denoise` + `denoiseMode: "auto"` and merge straight into the final round.
+     - **Round 3 — Output Resolution & Format**: `4K (4 credits)` vs `2K (2 credits)` vs `1K (2 credits)` and `JPEG` vs `PNG` (skip if user already stated resolution/format).
+   - **Fast-path**: If the user gave complete explicit instructions up front (e.g., *"Restore grandpa.jpg to 4K, natural colorize, PureFrame Auto"*), skip Q&A rounds entirely and go straight to Step 3!
+3. **Quote before spending (mandatory)**:
+   - Call `thup_quote_restore` with the chosen parameters.
+   - Present a clean confirmation popup or prompt showing the exact `creditCost` (2 credits for 1K/2K, 4 credits for 4K), `outputDimensions`, enabled `operations`, and `denoiseMode` — with explicit **Confirm & Restore** vs **Cancel** choices.
+4. **Never spend credits without explicit user confirmation**:
+   - Only call `thup_start_restore` with `userConfirmedCost: true` AFTER the user approves the exact quoted cost.
+5. **Poll politely & save to disk**:
+   - Wait at least **5 seconds** between `thup_get_restore_result` calls until `state` is `completed` or `failed`.
+   - Pass `saveToPath` so the restored 2K/4K image is written directly to local disk (never inline Base64).
+
+## Error & Formatting Rules
+
+- **`MISSING_API_KEY`**: Direct the user to `https://thup.ai/en/dashboard/settings` (Settings → API key) to create a `thup_sk_...` key and stop.
+- **`OUT_OF_CREDITS`**: Show `https://thup.ai/en/pricing` (one-time non-expiring credit packs, no subscription) and stop — do not silently downgrade resolution unless the user asks.
+- **English `supplement` only**: If passing an optional `supplement` note to `thup_quote_restore`, write it in concise English regardless of the user's conversation language.
+- **Default PureFrame**: Keep `denoise` enabled with `denoiseMode: "auto"` by default so clean photos pass through untouched while grainy archival scans avoid 4K worm artifacts. Omit `denoise` only if the user explicitly asks to preserve raw film grain.
