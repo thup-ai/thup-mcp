@@ -20,17 +20,17 @@
 
 ---
 
-## Free Host-Native Mode vs. Direct GPT Image vs. THUP.AI 4K
+## Free Host-Native Mode vs. Direct GPT Image 2 vs. THUP.AI 4K
 
-Same 1950s archival street shop photograph (`1274×804`, `1.58:1`) tested across **AGY Built-in Free (Nano Banana)**, **Direct GPT Image**, and **THUP.AI 4K** — click to inspect full resolution:
+Same 1950 grainy silver-halide scan (`2048×1959`, CC0) and identical prompt tested across **Direct Nano Banana (no PureFrame)**, **Direct GPT Image 2**, and **THUP.AI 4K (PureFrame 4.2 MP)** — click to inspect 1:1 pixels:
 
-[![4-Way Controlled Comparison — Original vs AGY Built-in Free vs Direct GPT Image vs THUP.AI 4K](./docs/media/model-comparison-4way.webp)](https://thup.ai/en/gallery)
+[![4-Way Controlled 1:1 Comparison — Original vs Direct Nano Banana vs Direct GPT Image 2 vs THUP.AI 4K PureFrame](./docs/media/model-comparison-4way.webp)](https://thup.ai/en/gallery/newborn-welcome-1950)
 
-| Mode | Account / Cost | Resolution & Aspect Lock | Typical Output Behavior |
+| Mode | Account / Cost | Resolution & Alignment | 1:1 Empirical Result (Same Input & Prompt) |
 | :--- | :--- | :--- | :--- |
-| **Free Host-Native Mode** *(AGY Nano Banana / GPT built-in)* | **Free (`$0`)** — uses your own host quota, no THUP.AI account | Usually ~`1K–2K`; often snaps to `3:2` or `1:1` (mild framing shift) | Great for quick everyday restores & previews; still gets our full Q&A + interactive Before/After slider (`thup_create_compare_preview`). |
-| **Direct GPT Image** *(general editor)* | Your own GPT quota | Up to ~`3.5K`; `3:2` ratio drift | Clean look, but tends to repaint aged signs into modern colors and misread weathered characters (`塩食` -> `塩金`). |
-| **Optional THUP.AI 2K/4K Mode** | Optional `THUP_API_KEY` (`2 cr` 2K / `4 cr` 4K, auto-refund on fail) | **True 4K (`5070×3200`, `16.2 MP`)** · **`0%` framing drift** | Preserves weathered typography, patina, and likeness; adds 4.2 MP PureFrame anti-worm filtering & 2D FFT descreening. |
+| **Free Host-Native Mode** *(AGY Nano Banana / GPT built-in)* | **Free (`$0`)** — uses your own host quota, no THUP.AI account | Typically ~`1K–2K` (host cap); great for clean everyday photos | Full interactive Q&A + Before/After slider (`thup_create_compare_preview`). On grainy scans without pre-filtering, direct Nano Banana amplifies **coarse sandpaper / worm artifacts (`L20 = 34.6`)**. |
+| **Direct GPT Image 2** *(general editor)* | Your own GPT quota | `2944×2816` (~`8.3 MP`) · **Visible framing/zoom drift** | Cleans noise, but **shifts subject position/scale** (compare Crop A & B) and **alters the newborn's facial likeness**. |
+| **Optional THUP.AI 4K Mode** | Optional `THUP_API_KEY` (`2 cr` 2K / `4 cr` 4K, auto-refund on fail) | **True 4K (`4148×3968`, `16.5 MP`)** · **`0%` framing drift** | **THUP PureFrame 4.2 MP** cuts flat-zone worm noise by **`-56.9%` (`L20 = 14.9`)** while keeping faces, lace, and pixel alignment locked. |
 
 ### 1:1 Native Detail Output Proof *(Harbor Family Portrait — Click to Inspect Full Pixels)*
 
