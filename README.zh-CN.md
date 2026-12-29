@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/media/thup-hero-banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./docs/media/thup-hero-banner-light.svg" />
-    <img alt="THUP.AI — Photo Restore MCP、PureFrame 去蠕虫纹引擎与零依赖纯 TS 图像库" src="./docs/media/thup-hero-banner-dark.svg" width="100%" />
+    <img alt="THUP.AI — Photo Restore MCP、PureFrame 去蠕虫纹引擎与零依赖纯 TS 图像库" src="./docs/media/thup-hero-banner-light.svg" width="100%" />
   </picture>
 </p>
 
