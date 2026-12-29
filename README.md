@@ -24,7 +24,7 @@
 
 Same 1950 grainy silver-halide scan (`2048×1959`, CC0) and identical prompt tested across **Direct Nano Banana (no PureFrame)**, **Direct GPT Image 2**, and **THUP.AI 4K (PureFrame 4.2 MP)** — click to inspect 1:1 pixels:
 
-[![4-Way Controlled 1:1 Comparison — Original vs Direct Nano Banana vs Direct GPT Image 2 vs THUP.AI 4K PureFrame](./docs/media/model-comparison-4way.webp)](https://thup.ai/en/gallery/newborn-welcome-1950)
+![4-Way Controlled 1:1 Comparison — Original vs Direct Nano Banana vs Direct GPT Image 2 vs THUP.AI 4K PureFrame](./docs/media/model-comparison-4way.webp)
 
 | Mode | Account / Cost | Resolution & Alignment | 1:1 Empirical Result (Same Input & Prompt) |
 | :--- | :--- | :--- | :--- |
@@ -34,7 +34,7 @@ Same 1950 grainy silver-halide scan (`2048×1959`, CC0) and identical prompt tes
 
 ### 1:1 Native Detail Output Proof *(Harbor Family Portrait — Click to Inspect Full Pixels)*
 
-[![1:1 Native Detail Comparison — Mid-20th c. Harbor Family Portrait](./docs/media/harbor-family-1to1-detail.webp)](https://thup.ai/en/gallery/harbor-family-portrait)
+![1:1 Native Detail Comparison — Mid-20th c. Harbor Family Portrait](./docs/media/harbor-family-1to1-detail.webp)
 
 ---
 
@@ -142,9 +142,9 @@ npx -y @thup-ai/mcp config codex    # Codex CLI
 
 | THUP PureFrame 4.2 MP — Grain Worm Suppression (`-56.9%`) | Edge-Native 2D FFT Descreening — Silk Paper (`-28%` latency) |
 | :---: | :---: |
-| [![THUP PureFrame 1:1 4K wipe comparison](./docs/media/demo-pureframe-wipe.webp)](https://thup.ai/en/gallery/newborn-welcome-1950) | [![2D FFT spectral descreening wipe comparison](./docs/media/demo-fft-descreen.webp)](https://thup.ai/en/gallery) |
+| ![THUP PureFrame 1:1 4K wipe comparison](./docs/media/demo-pureframe-wipe.webp) | ![2D FFT spectral descreening wipe comparison](./docs/media/demo-fft-descreen.webp) |
 | **Full-Scene 3D Camera Orbit** *(Web Workbench)* | **Client-LLM Popup + Inline Before/After Slider** |
-| [![Full-scene 3D camera orbit animation](./docs/media/demo-3d-orbit.webp)](https://thup.ai) | [![MCP interactive workflow demo](./docs/media/demo-mcp-workflow.webp)](https://thup.ai/en/gallery/harbor-family-portrait) |
+| ![Full-scene 3D camera orbit animation](./docs/media/demo-3d-orbit.webp) | ![MCP interactive workflow demo](./docs/media/demo-mcp-workflow.webp) |
 
 ---
 

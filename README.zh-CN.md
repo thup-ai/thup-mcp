@@ -24,7 +24,7 @@
 
 同一张 1950 年重银盐粗颗粒母婴原片（`2048×1959`，CC0）与**同一份提示词**，分别对比 **直出 Nano Banana（无 PureFrame）**、**直连 GPT Image 2** 与 **THUP.AI 4K（PureFrame 4.2 MP）**（点击放大看 1:1 原像素）：
 
-[![4 路同图 1:1 实测对照 — 原图 vs 直出 Nano Banana vs 直连 GPT Image 2 vs THUP.AI 4K PureFrame](./docs/media/model-comparison-4way.webp)](https://thup.ai/zh/gallery/newborn-welcome-1950)
+![4 路同图 1:1 实测对照 — 原图 vs 直出 Nano Banana vs 直连 GPT Image 2 vs THUP.AI 4K PureFrame](./docs/media/model-comparison-4way.webp)
 
 | 模式 | 账号与费用 | 分辨率与对齐精度 | 1:1 同图同词实测结果 |
 | :--- | :--- | :--- | :--- |
@@ -34,7 +34,7 @@
 
 ### 1:1 原尺寸局部清晰度对照 *（港口边的一家四口，点击查看原像素）*
 
-[![1:1 原尺寸局部细节对照 — 港口边的一家四口](./docs/media/harbor-family-1to1-detail.webp)](https://thup.ai/zh/gallery/harbor-family-portrait)
+![1:1 原尺寸局部细节对照 — 港口边的一家四口](./docs/media/harbor-family-1to1-detail.webp)
 
 ---
 
@@ -128,9 +128,9 @@ npx -y @thup-ai/mcp config codex    # Codex 命令
 
 | THUP PureFrame 4.2 MP — 消除 4K 蠕虫纹（`-56.9%`） | 纯 TS 2D FFT 频域去网点 — 丝绸压纹相纸（耗时 `-28%`） |
 | :---: | :---: |
-| [![THUP PureFrame 1:1 4K 滑动对比](./docs/media/demo-pureframe-wipe.webp)](https://thup.ai/zh/gallery/newborn-welcome-1950) | [![2D FFT 去网点 4K 滑动对比](./docs/media/demo-fft-descreen.webp)](https://thup.ai/zh/gallery) |
+| ![THUP PureFrame 1:1 4K 滑动对比](./docs/media/demo-pureframe-wipe.webp) | ![2D FFT 去网点 4K 滑动对比](./docs/media/demo-fft-descreen.webp) |
 | **单图整场 3D 摄像机环绕** *（网页工作台）* | **客户端多轮弹窗 + 港口合影内嵌对比滑块** |
-| [![单图整场 3D 摄像机环绕演示](./docs/media/demo-3d-orbit.webp)](https://thup.ai/zh) | [![MCP 交互式快速修复与滑块对比演示](./docs/media/demo-mcp-workflow.webp)](https://thup.ai/zh/gallery/harbor-family-portrait) |
+| ![单图整场 3D 摄像机环绕演示](./docs/media/demo-3d-orbit.webp) | ![MCP 交互式快速修复与滑块对比演示](./docs/media/demo-mcp-workflow.webp) |
 
 ---
 
