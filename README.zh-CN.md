@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/media/thup-hero-banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/media/thup-hero-banner-light.svg" />
+    <img alt="THUP.AI — Photo Restore MCP、PureFrame 去蠕虫纹引擎与零依赖纯 TS 图像库" src="./docs/media/thup-hero-banner-dark.svg" width="100%" />
+  </picture>
+</p>
+
 # Photo Restore MCP（`@thup-ai/mcp`）— 交互式老照片修复助手、PureFrame 去蠕虫纹引擎与零依赖纯 TS 图像库
 
 **让 Antigravity（AGY）、Claude Code、Cursor、Codex、DeepSeek Harness（DSH）或任意 MCP 客户端开箱即用地拥有老照片诊断、1–3 轮可点选方案问答与前后滑动对比能力，同时内置 3 套 MIT 开源零依赖 TypeScript 影像引擎。**

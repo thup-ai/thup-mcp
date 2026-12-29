@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/media/thup-hero-banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/media/thup-hero-banner-light.svg" />
+    <img alt="THUP.AI — Photo Restore MCP, PureFrame Engine & Zero-Dep Imaging Kernels" src="./docs/media/thup-hero-banner-dark.svg" width="100%" />
+  </picture>
+</p>
+
 # Photo Restore MCP (`@thup-ai/mcp`) — Interactive Photo Restoration Assistant, PureFrame Engine & Zero-Dep Imaging Kernels
 
 **Turn Antigravity (AGY), Claude Code, Cursor, Codex, DeepSeek Harness (DSH), or any MCP client into an interactive photo restoration assistant — featuring 100% Free Host-Native Mode, adaptive 1–3 round clickable Q&A, an interactive Before/After slider, and three MIT-licensed zero-dependency TypeScript imaging engines.**
