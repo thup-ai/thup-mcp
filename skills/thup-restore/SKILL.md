@@ -20,7 +20,7 @@ Restore old, faded, scratched, halftone, or grainy photographs directly from **A
 | `thup_account_balance` | Requires `THUP_API_KEY` | Check available purchased credits and 2K/4K rates |
 | `thup_quote_restore` | Requires `THUP_API_KEY` (read-only) | Stream local photo bytes directly to `api.thup.ai` (zero Base64 bloat) and return exact credit cost + signed `quoteToken` |
 | `thup_start_restore` | **Spends purchased credits** | Submit the quoted Quick Restore job (auto-refunds on failure) |
-| `thup_get_restore_result` | Requires `THUP_API_KEY` | Poll job status (`>= 5s`) and download the finished 2K/4K output directly to local disk |
+| `thup_get_restore_result` | Requires `THUP_API_KEY` | Poll job status (`>= 5s`), save finished 2K/4K output directly to disk, generate a zero-dependency local Before/After slider (`*-compare.html`), and render an inline interactive MCP App slider in supporting hosts (e.g., Antigravity / AGY) |
 
 ## Host-LLM Interactive Q&A Workflow (1-3 Adaptive Rounds, Zero Server LLM Cost)
 
@@ -45,9 +45,10 @@ Your host coding agent already has its own multimodal LLM—do **not** rely on a
    - Present a clean confirmation popup or prompt showing the exact `creditCost` (2 credits for 1K/2K, 4 credits for 4K), `outputDimensions`, enabled `operations`, and `denoiseMode` — with explicit **Confirm & Restore** vs **Cancel** choices.
 4. **Never spend credits without explicit user confirmation**:
    - Only call `thup_start_restore` with `userConfirmedCost: true` AFTER the user approves the exact quoted cost.
-5. **Poll politely & save to disk**:
+5. **Poll politely, save to disk & present Before/After preview**:
    - Wait at least **5 seconds** between `thup_get_restore_result` calls until `state` is `completed` or `failed`.
    - Pass `saveToPath` so the restored 2K/4K image is written directly to local disk (never inline Base64).
+   - `thup_get_restore_result` automatically writes a standalone interactive Before/After drag-slider HTML file (`compareHtmlPath`, zero dependencies) beside the output AND triggers the inline MCP App interactive comparison widget (`ui://thup-ai/compare-preview.html`) in hosts that support MCP Apps (such as Antigravity / AGY). Share both `savedPath` and `compareHtmlPath` with the user.
 
 ## Error & Formatting Rules
 

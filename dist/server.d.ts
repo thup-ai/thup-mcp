@@ -175,7 +175,7 @@ export declare const TOOL_DEFINITIONS: readonly [{
     };
 }, {
     readonly name: "thup_get_restore_result";
-    readonly description: "Check status of a THUP.AI Quick Restore run (wait >= 5 seconds between polls). When state is 'completed' and saveToPath is provided, downloads the restored 2K/4K image directly to local disk.";
+    readonly description: "Check status of a THUP.AI Quick Restore run (wait >= 5 seconds between polls). When state is 'completed' and saveToPath is provided, downloads the restored 2K/4K image directly to local disk, generates a standalone offline Before/After comparison HTML slider beside it, and opens an inline interactive comparison slider in MCP Apps hosts (e.g., Antigravity / AGY).";
     readonly inputSchema: {
         readonly type: "object";
         readonly properties: {
@@ -187,13 +187,51 @@ export declare const TOOL_DEFINITIONS: readonly [{
                 readonly type: "string";
                 readonly description: "Optional local file path where the completed restored photo should be saved.";
             };
+            readonly originalPath: {
+                readonly type: "string";
+                readonly description: "Optional path to the original source photo (auto-linked if quoted in this session) used for the local Before/After comparison slider.";
+            };
+            readonly generateCompareHtml: {
+                readonly type: "boolean";
+                readonly description: "Generate a standalone zero-dependency <name>-compare.html Before/After slider alongside saveToPath (default: true when originalPath is known).";
+            };
         };
         readonly required: readonly ["runId"];
         readonly additionalProperties: false;
     };
+    readonly _meta: {
+        readonly ui: {
+            readonly resourceUri: "ui://thup-ai/compare-preview.html";
+        };
+        readonly "ui/resourceUri": "ui://thup-ai/compare-preview.html";
+    };
+}, {
+    readonly name: "thup_app_load_compare_images";
+    readonly description: "App-only helper called exclusively by the THUP.AI MCP App Before/After slider UI to read session-authorized local original and restored photos without placing image bytes into LLM context.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly originalPath: {
+                readonly type: "string";
+            };
+            readonly restoredPath: {
+                readonly type: "string";
+            };
+        };
+        readonly required: readonly ["originalPath", "restoredPath"];
+        readonly additionalProperties: false;
+    };
+    readonly _meta: {
+        readonly ui: {
+            readonly visibility: readonly ["app"];
+        };
+    };
 }];
 export declare class ThupMcpServer {
     private readonly client;
+    private readonly authorizedFiles;
+    private readonly quoteMeta;
+    private readonly runMeta;
     constructor(config?: ThupClientConfig);
     handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | null>;
     private dispatchTool;

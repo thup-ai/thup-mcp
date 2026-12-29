@@ -24,6 +24,13 @@ export {
   type SupportedMime,
 } from "./image-header.js";
 export {
+  buildMcpAppCompareHtml,
+  buildStandaloneCompareHtml,
+  COMPARE_APP_URI,
+  MCP_APP_MIME_TYPE,
+  type StandaloneCompareHtmlOptions,
+} from "./compare-ui.js";
+export {
   buildClientGuidedInterview,
   formatClientConfig,
   MCP_PROTOCOL_VERSION,

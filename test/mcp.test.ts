@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import {
+  COMPARE_APP_URI,
   formatClientConfig,
   inspectImageBytes,
+  MCP_APP_MIME_TYPE,
   PRICING_URL,
   SETTINGS_URL,
   ThupMcpServer,
@@ -51,9 +53,12 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
 
   const server = new ThupMcpServer({ apiKey: "" });
   const initRes = await server.handleRequest({ id: 1, method: "initialize" });
-  expect((initRes?.result as { serverInfo: { name: string } }).serverInfo.name).toBe(
-    "@thup-ai/mcp",
-  );
+  const initResult = initRes?.result as {
+    serverInfo: { name: string };
+    capabilities: { tools: object; resources: object };
+  };
+  expect(initResult.serverInfo.name).toBe("@thup-ai/mcp");
+  expect(initResult.capabilities.resources).toBeDefined();
 
   const listRes = await server.handleRequest({ id: 2, method: "tools/list" });
   const tools = (listRes?.result as { tools: { name: string }[] }).tools;
@@ -63,7 +68,26 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
     "thup_quote_restore",
     "thup_start_restore",
     "thup_get_restore_result",
+    "thup_app_load_compare_images",
   ]);
+
+  const resList = await server.handleRequest({ id: 21, method: "resources/list" });
+  const resources = (resList?.result as { resources: { uri: string; mimeType: string }[] })
+    .resources;
+  expect(resources[0]?.uri).toBe(COMPARE_APP_URI);
+  expect(resources[0]?.mimeType).toBe(MCP_APP_MIME_TYPE);
+
+  const resRead = await server.handleRequest({
+    id: 22,
+    method: "resources/read",
+    params: { uri: COMPARE_APP_URI },
+  });
+  const appContent = (
+    resRead?.result as { contents: { uri: string; mimeType: string; text: string }[] }
+  ).contents[0]!;
+  expect(appContent.mimeType).toBe(MCP_APP_MIME_TYPE);
+  expect(appContent.text).toContain("ui/initialize");
+  expect(appContent.text).toContain("thup_app_load_compare_images");
 
   const inspectRes = await server.handleRequest({
     id: 3,
@@ -231,7 +255,7 @@ test("Full paid Quick Restore flow: quote -> explicit confirmation guard -> star
   expect(started.runId).toBe("33333333-3333-4333-8333-333333333333");
   expect(started.pollIntervalSeconds).toBe(5);
 
-  // 4. Fetch completed result and save directly to disk
+  // 4. Fetch completed result, save directly to disk, generate standalone compare HTML & serve MCP App preview
   const dlRes = await server.handleRequest({
     id: 13,
     method: "tools/call",
@@ -240,13 +264,59 @@ test("Full paid Quick Restore flow: quote -> explicit confirmation guard -> star
       arguments: { runId: started.runId, saveToPath: outPath },
     },
   });
-  const saved = JSON.parse(
-    (dlRes?.result as { content: { text: string }[] }).content[0]!.text,
-  ) as { state: string; savedPath: string; dimensions: string };
+  const dlResult = dlRes?.result as {
+    content: { text: string }[];
+    structuredContent: {
+      state: string;
+      savedPath: string;
+      compareHtmlPath: string;
+      originalPath: string;
+      dimensions: string;
+    };
+  };
+  const saved = JSON.parse(dlResult.content[0]!.text) as typeof dlResult.structuredContent;
   expect(saved.state).toBe("completed");
   expect(saved.dimensions).toBe("4148x3968");
+  expect(saved.compareHtmlPath).toBe(join(tempDir, "out/grandpa-4k-compare.html"));
+  expect(dlResult.structuredContent.compareHtmlPath).toBe(saved.compareHtmlPath);
+
   const diskBytes = await readFile(saved.savedPath);
   expect(diskBytes.byteLength).toBe(restoredPng.byteLength);
+
+  const compareHtml = await readFile(saved.compareHtmlPath, "utf8");
+  expect(compareHtml).toContain("../grandpa.png");
+  expect(compareHtml).toContain("./grandpa-4k.png");
+  expect(compareHtml).toContain("Split Slider");
+
+  // 5. App-only helper returns data URLs strictly for session-authorized files
+  const appImgRes = await server.handleRequest({
+    id: 14,
+    method: "tools/call",
+    params: {
+      name: "thup_app_load_compare_images",
+      arguments: { originalPath: srcPath, restoredPath: saved.savedPath },
+    },
+  });
+  const appImgs = (
+    appImgRes?.result as {
+      structuredContent: { originalDataUrl: string; restoredDataUrl: string };
+    }
+  ).structuredContent;
+  expect(appImgs.originalDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+  expect(appImgs.restoredDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+
+  // 6. Unauthorized arbitrary path is strictly rejected
+  const blockedRes = await server.handleRequest({
+    id: 15,
+    method: "tools/call",
+    params: {
+      name: "thup_app_load_compare_images",
+      arguments: { originalPath: "/etc/hosts", restoredPath: saved.savedPath },
+    },
+  });
+  const blocked = blockedRes?.result as { isError?: boolean; content: { text: string }[] };
+  expect(blocked.isError).toBe(true);
+  expect(blocked.content[0]!.text).toContain("PATH_NOT_AUTHORIZED");
 });
 
 test("OUT_OF_CREDITS surfaces pricing URL cleanly", async () => {

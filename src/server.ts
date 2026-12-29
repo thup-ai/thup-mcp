@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, relative, resolve } from "node:path";
 
 import {
   PRICING_URL,
@@ -15,6 +15,12 @@ import {
   type QuickOperation,
   type ThupClientConfig,
 } from "./client.js";
+import {
+  buildMcpAppCompareHtml,
+  buildStandaloneCompareHtml,
+  COMPARE_APP_URI,
+  MCP_APP_MIME_TYPE,
+} from "./compare-ui.js";
 import {
   inspectImageBytes,
   QUICK_RESTORE_MAX_UPLOAD_BYTES,
@@ -392,7 +398,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "thup_get_restore_result",
     description:
-      "Check status of a THUP.AI Quick Restore run (wait >= 5 seconds between polls). When state is 'completed' and saveToPath is provided, downloads the restored 2K/4K image directly to local disk.",
+      "Check status of a THUP.AI Quick Restore run (wait >= 5 seconds between polls). When state is 'completed' and saveToPath is provided, downloads the restored 2K/4K image directly to local disk, generates a standalone offline Before/After comparison HTML slider beside it, and opens an inline interactive comparison slider in MCP Apps hosts (e.g., Antigravity / AGY).",
     inputSchema: {
       type: "object",
       properties: {
@@ -405,15 +411,74 @@ export const TOOL_DEFINITIONS = [
           description:
             "Optional local file path where the completed restored photo should be saved.",
         },
+        originalPath: {
+          type: "string",
+          description:
+            "Optional path to the original source photo (auto-linked if quoted in this session) used for the local Before/After comparison slider.",
+        },
+        generateCompareHtml: {
+          type: "boolean",
+          description:
+            "Generate a standalone zero-dependency <name>-compare.html Before/After slider alongside saveToPath (default: true when originalPath is known).",
+        },
       },
       required: ["runId"],
       additionalProperties: false,
     },
+    _meta: {
+      ui: { resourceUri: COMPARE_APP_URI },
+      "ui/resourceUri": COMPARE_APP_URI,
+    },
+  },
+  {
+    name: "thup_app_load_compare_images",
+    description:
+      "App-only helper called exclusively by the THUP.AI MCP App Before/After slider UI to read session-authorized local original and restored photos without placing image bytes into LLM context.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        originalPath: { type: "string" },
+        restoredPath: { type: "string" },
+      },
+      required: ["originalPath", "restoredPath"],
+      additionalProperties: false,
+    },
+    _meta: {
+      ui: { visibility: ["app"] },
+    },
   },
 ] as const;
 
+interface SessionRestoreMeta {
+  originalPath: string;
+  originalDimensions: string;
+  imageSize: string;
+  operations: string[];
+  denoiseMode: string;
+}
+
+const MAX_APP_COMPARE_BYTES = 20 * 1024 * 1024;
+
+function toRelativePosixUrl(fromDir: string, targetFile: string): string {
+  const rel = relative(fromDir, targetFile).split("\\").join("/");
+  const prefixed = rel.startsWith(".") ? rel : `./${rel}`;
+  return prefixed
+    .split("/")
+    .map((seg) => (seg === "." || seg === ".." ? seg : encodeURIComponent(seg)))
+    .join("/");
+}
+
+function defaultCompareHtmlPath(savedPath: string): string {
+  const ext = extname(savedPath);
+  const stem = ext ? savedPath.slice(0, -ext.length) : savedPath;
+  return `${stem}-compare.html`;
+}
+
 export class ThupMcpServer {
   private readonly client: ThupQuickRestoreClient;
+  private readonly authorizedFiles = new Set<string>();
+  private readonly quoteMeta = new Map<string, SessionRestoreMeta>();
+  private readonly runMeta = new Map<string, SessionRestoreMeta>();
 
   constructor(config?: ThupClientConfig) {
     this.client = new ThupQuickRestoreClient(config);
@@ -433,7 +498,7 @@ export class ThupMcpServer {
         id,
         result: {
           protocolVersion: MCP_PROTOCOL_VERSION,
-          capabilities: { tools: {} },
+          capabilities: { tools: {}, resources: {} },
           serverInfo: {
             name: SERVER_NAME,
             version: SERVER_VERSION,
@@ -454,6 +519,54 @@ export class ThupMcpServer {
       };
     }
 
+    if (req.method === "resources/list") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          resources: [
+            {
+              uri: COMPARE_APP_URI,
+              name: "THUP.AI Before / After Interactive Slider",
+              description:
+                "Interactive full-aspect-ratio drag slider & zoom comparison for THUP.AI Quick Restore outputs.",
+              mimeType: MCP_APP_MIME_TYPE,
+              _meta: {
+                ui: { prefersBorder: true },
+              },
+            },
+          ],
+        },
+      };
+    }
+
+    if (req.method === "resources/read") {
+      const uri = String(req.params?.uri ?? "");
+      if (uri === COMPARE_APP_URI) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [
+              {
+                uri: COMPARE_APP_URI,
+                mimeType: MCP_APP_MIME_TYPE,
+                text: buildMcpAppCompareHtml(),
+                _meta: {
+                  ui: { prefersBorder: true },
+                },
+              },
+            ],
+          },
+        };
+      }
+      return {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32602, message: `Unknown resource URI: ${uri}` },
+      };
+    }
+
     if (req.method === "tools/call") {
       const name = String(req.params?.name ?? "");
       const args = (req.params?.arguments ?? {}) as Record<string, unknown>;
@@ -464,6 +577,7 @@ export class ThupMcpServer {
           id,
           result: {
             content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+            structuredContent: data,
           },
         };
       } catch (err) {
@@ -508,6 +622,7 @@ export class ThupMcpServer {
         const absPath = resolve(imagePath);
         const bytes = new Uint8Array(await readFile(absPath));
         const info = inspectImageBytes(bytes);
+        this.authorizedFiles.add(absPath);
         const withinLimit = bytes.byteLength <= QUICK_RESTORE_MAX_UPLOAD_BYTES;
         const longEdge = Math.max(info.width, info.height);
         return {
@@ -534,9 +649,10 @@ export class ThupMcpServer {
       case "thup_account_balance":
         return this.client.getAccountBalance();
 
-      case "thup_quote_restore":
-        return this.client.quoteRestore({
-          imagePath: String(args.imagePath ?? ""),
+      case "thup_quote_restore": {
+        const absPath = resolve(String(args.imagePath ?? ""));
+        const quoted = await this.client.quoteRestore({
+          imagePath: absPath,
           imageSize: args.imageSize as ImageSize | undefined,
           operations: Array.isArray(args.operations)
             ? (args.operations as QuickOperation[])
@@ -548,22 +664,116 @@ export class ThupMcpServer {
           supplement:
             typeof args.supplement === "string" ? args.supplement : undefined,
         });
+        this.authorizedFiles.add(absPath);
+        this.quoteMeta.set(quoted.quoteId, {
+          originalPath: absPath,
+          originalDimensions: quoted.inputDimensions,
+          imageSize: quoted.imageSize,
+          operations: quoted.operations,
+          denoiseMode: quoted.denoiseMode,
+        });
+        return quoted;
+      }
 
-      case "thup_start_restore":
-        return this.client.startRestore({
+      case "thup_start_restore": {
+        const acceptedQuoteId = String(args.acceptedQuoteId ?? "");
+        const started = await this.client.startRestore({
           quoteToken: String(args.quoteToken ?? ""),
-          acceptedQuoteId: String(args.acceptedQuoteId ?? ""),
+          acceptedQuoteId,
           userConfirmedCost: args.userConfirmedCost === true,
         });
+        const meta = this.quoteMeta.get(acceptedQuoteId);
+        if (meta) {
+          this.runMeta.set(started.runId, meta);
+        }
+        return started;
+      }
 
-      case "thup_get_restore_result":
-        return this.client.getRestoreResult({
-          runId: String(args.runId ?? ""),
-          saveToPath:
-            typeof args.saveToPath === "string" && args.saveToPath.trim()
-              ? args.saveToPath.trim()
-              : undefined,
-        });
+      case "thup_get_restore_result": {
+        const runId = String(args.runId ?? "");
+        const saveToPath =
+          typeof args.saveToPath === "string" && args.saveToPath.trim()
+            ? args.saveToPath.trim()
+            : undefined;
+        const result = await this.client.getRestoreResult({ runId, saveToPath });
+        const meta = this.runMeta.get(runId);
+        const explicitOriginal =
+          typeof args.originalPath === "string" && args.originalPath.trim()
+            ? resolve(args.originalPath.trim())
+            : undefined;
+        const originalPath = explicitOriginal ?? meta?.originalPath ?? null;
+        if (explicitOriginal) {
+          this.authorizedFiles.add(explicitOriginal);
+        }
+
+        if (result.state === "completed" && "savedPath" in result && result.savedPath) {
+          this.authorizedFiles.add(result.savedPath);
+          const shouldGenHtml = args.generateCompareHtml !== false;
+          let compareHtmlPath: string | null = null;
+          if (shouldGenHtml && originalPath) {
+            compareHtmlPath = defaultCompareHtmlPath(result.savedPath);
+            const htmlDir = dirname(compareHtmlPath);
+            const html = buildStandaloneCompareHtml({
+              title: basename(result.savedPath),
+              beforeSrc: toRelativePosixUrl(htmlDir, originalPath),
+              afterSrc: toRelativePosixUrl(htmlDir, result.savedPath),
+              beforeDimensions: meta?.originalDimensions ?? null,
+              afterDimensions: result.dimensions ?? null,
+              imageSize: meta?.imageSize ?? null,
+              denoiseMode: meta?.denoiseMode ?? null,
+            });
+            await writeFile(compareHtmlPath, html, "utf8");
+          }
+          return {
+            ...result,
+            originalPath,
+            originalDimensions: meta?.originalDimensions ?? null,
+            compareHtmlPath,
+          };
+        }
+        return {
+          ...result,
+          originalPath,
+        };
+      }
+
+      case "thup_app_load_compare_images": {
+        const origAbs = resolve(String(args.originalPath ?? "").trim());
+        const restAbs = resolve(String(args.restoredPath ?? "").trim());
+        if (
+          !this.authorizedFiles.has(origAbs) ||
+          !this.authorizedFiles.has(restAbs)
+        ) {
+          throw new ThupApiError(
+            "PATH_NOT_AUTHORIZED",
+            403,
+            "Compare preview can only read original and restored files handled during this MCP session.",
+          );
+        }
+        const [origBytes, restBytes] = await Promise.all([
+          readFile(origAbs),
+          readFile(restAbs),
+        ]);
+        if (
+          origBytes.byteLength > MAX_APP_COMPARE_BYTES ||
+          restBytes.byteLength > MAX_APP_COMPARE_BYTES
+        ) {
+          throw new ThupApiError(
+            "PREVIEW_IMAGE_TOO_LARGE",
+            413,
+            "Image exceeds inline MCP App preview limit (20 MB). Open the standalone compare HTML file instead.",
+          );
+        }
+        const origInfo = inspectImageBytes(new Uint8Array(origBytes));
+        const restInfo = inspectImageBytes(new Uint8Array(restBytes));
+        return {
+          label: `${basename(origAbs)} -> ${basename(restAbs)}`,
+          originalDimensions: `${origInfo.width}x${origInfo.height}`,
+          restoredDimensions: `${restInfo.width}x${restInfo.height}`,
+          originalDataUrl: `data:${origInfo.mime};base64,${origBytes.toString("base64")}`,
+          restoredDataUrl: `data:${restInfo.mime};base64,${restBytes.toString("base64")}`,
+        };
+      }
 
       default:
         throw new Error(`Unknown tool: ${name}`);

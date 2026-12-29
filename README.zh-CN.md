@@ -13,17 +13,20 @@
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [在线工作台](https://thup.ai/zh) · [4K 修复案例馆](https://thup.ai/zh/gallery) · [生成 API 密钥](https://thup.ai/zh/dashboard/settings) · [llms.txt](https://thup.ai/llms.txt)
 
-![THUP.AI MCP 终端交互演示 — 客户端原生多选弹窗、精准积分报价、4K 出图直落本地](./docs/media/demo-mcp-workflow.gif)
+![THUP.AI MCP 终端交互演示 — 客户端多选弹窗、精准报价与港口合影内嵌对比滑块](./docs/media/demo-mcp-workflow.webp)
 
 ---
 
-## 客户端原生多轮弹窗问答（服务端 LLM 零成本）
+## 客户端原生多轮弹窗问答 + 修复后即刻滑动对比（服务端 LLM 零成本）
 
-`@thup-ai/mcp` 不消耗 THUP.AI 服务端额外的大模型分析费用，直接复用你所在编程助手自带的多模态模型完成 **1–3 轮自适应可点选问答**：
+`@thup-ai/mcp` 不消耗 THUP.AI 服务端额外的大模型分析费用，直接复用你所在编程助手自带的多模态模型完成 **1–3 轮自适应可点选问答**，并在出图后自动给出**完整比例的交互式前后对比**：
 
 1. **本地零成本检图（`thup_inspect_photo`）**：零依赖离线解析 JPEG/PNG/WebP 分辨率与体积上限，返回与分辨率匹配的 `clientGuidedInterview` 问题蓝图（无需账号、0 积分）。
 2. **宿主客户端原生弹窗点选**：你的客户端 Agent 自己看图，调用宿主原生交互组件弹出可点击选项（**Antigravity / AGY** 的 `ask_question`、**Claude Code** 的 `AskUserQuestion`、**Cursor / DSH** 的原生选单，或纯 CLI 编号选择）——明确时 1–2 轮即收敛；若你一句话已说清需求则直接跳过提问进入报价。
 3. **先报价后扣费（`thup_quote_restore` -> `thup_start_restore`）**：原图字节从磁盘直传 `https://api.thup.ai`（不把图片转 Base64 塞爆大模型 Token），展示精确积分（1K/2K 为 `2 积分`、4K 为 `4 积分`），仅在你明确确认（`userConfirmedCost: true`）后才会扣费执行。
+4. **修复完成即刻滑动对比（`thup_get_restore_result`）**：
+   - **纯本地单文件对比页（`*-compare.html`）**：自动生成在修复图同目录，零依赖、不写冗余 Base64，完整保持原图比例，支持拖动滑块、并排对比、按住看原图与 `2x`/`4x` 放大（AGY、Claude Code、Cursor、Codex、DSH 全终端通用）。
+   - **对话内嵌 MCP App 滑块（`ui://thup-ai/compare-preview.html`）**：在支持 MCP Apps 的宿主（如 **Antigravity / AGY**、Claude Desktop）中直接于聊天窗口内渲染可拖动滑块，由会话隔离的 `thup_app_load_compare_images` 专供 UI 读取，**不消耗大模型图片 Token**。
 
 ---
 
@@ -33,9 +36,9 @@
 
 | THUP PureFrame 4.2 MP — 消除 4K 蠕虫纹（`-56.9%`） | 纯 TS 2D FFT 频域去网点 — 丝绸压纹相纸（耗时 `-28%`） |
 | :---: | :---: |
-| [![THUP PureFrame 1:1 4K 滑动对比](./docs/media/demo-pureframe-wipe.gif)](https://thup.ai/zh/gallery/newborn-welcome-1950) | [![2D FFT 去网点 4K 滑动对比](./docs/media/demo-fft-descreen.gif)](https://thup.ai/zh/gallery) |
-| **单图整场 3D 摄像机环绕** *（网页工作台）* | **客户端多轮弹窗 + 4K 付费快速修复闭环** |
-| [![单图整场 3D 摄像机环绕演示](./docs/media/demo-3d-orbit.gif)](https://thup.ai/zh) | [![MCP 交互式快速修复终端演示](./docs/media/demo-mcp-workflow.gif)](https://thup.ai/zh/dashboard/settings) |
+| [![THUP PureFrame 1:1 4K 滑动对比](./docs/media/demo-pureframe-wipe.webp)](https://thup.ai/zh/gallery/newborn-welcome-1950) | [![2D FFT 去网点 4K 滑动对比](./docs/media/demo-fft-descreen.webp)](https://thup.ai/zh/gallery) |
+| **单图整场 3D 摄像机环绕** *（网页工作台）* | **客户端多轮弹窗 + 港口合影内嵌对比滑块** |
+| [![单图整场 3D 摄像机环绕演示](./docs/media/demo-3d-orbit.webp)](https://thup.ai/zh) | [![MCP 交互式快速修复与滑块对比演示](./docs/media/demo-mcp-workflow.webp)](https://thup.ai/zh/gallery/harbor-family-portrait) |
 
 ---
 

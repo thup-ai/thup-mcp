@@ -13,17 +13,20 @@
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · [Try THUP.AI Web](https://thup.ai) · [Live 4K Gallery](https://thup.ai/en/gallery) · [Get API Key](https://thup.ai/en/dashboard/settings) · [llms.txt](https://thup.ai/llms.txt)
 
-![THUP.AI MCP Interactive Agent CLI Demo — Client-LLM Multi-Choice Popup, Exact Credit Quote, 4K Disk Save](./docs/media/demo-mcp-workflow.gif)
+![THUP.AI MCP Interactive Agent CLI Demo — Client-LLM Multi-Choice Popup, Exact Credit Quote, Inline Harbor Family Before/After Slider](./docs/media/demo-mcp-workflow.webp)
 
 ---
 
-## Native Client-LLM Interactive Q&A (Zero Server LLM Cost)
+## Native Client-LLM Interactive Q&A + Instant Before/After Preview
 
-Instead of charging extra server-side LLM tokens to analyze your photo, `@thup-ai/mcp` runs an **adaptive 1–3 round decision workflow directly on your host agent's own LLM**:
+Instead of charging extra server-side LLM tokens to analyze your photo, `@thup-ai/mcp` runs an **adaptive 1–3 round decision workflow directly on your host agent's own LLM**, followed by an **interactive Before/After comparison slider**:
 
 1. **Offline Inspection (`thup_inspect_photo`)**: Reads local JPEG/PNG/WebP header bytes (`$0`, no account) and returns a structured `clientGuidedInterview` blueprint tailored to the photo's resolution.
 2. **Host Native Clickable Popups**: Your agent inspects the image visually with its own multimodal model and renders native interactive multiple-choice cards (`ask_question` in **Antigravity / AGY**, `AskUserQuestion` in **Claude Code**, native prompts in **Cursor** & **DSH**, or numbered choices in plain CLI) — converging early in 1–2 rounds or skipping Q&A completely when you already specified exact options.
 3. **Explicit Spend Guard (`thup_quote_restore` -> `thup_start_restore`)**: Streams raw local image bytes straight to `https://api.thup.ai` (zero Base64 token bloat in LLM context), displays exact credit cost (`2 cr` for 1K/2K, `4 cr` for 4K), and refuses to execute unless you explicitly confirm (`userConfirmedCost: true`).
+4. **Instant Before/After Compare Preview (`thup_get_restore_result`)**:
+   - **Standalone Local Slider (`*-compare.html`)**: Automatically written alongside every restored image with zero dependencies and zero Base64 duplication — full aspect ratio, drag slider, Side-by-Side, Hold-Before, and `2x`/`4x` zoom offline in any browser (works on AGY, Claude Code, Cursor, Codex, and DSH).
+   - **Inline MCP App Slider (`ui://thup-ai/compare-preview.html`)**: In hosts that support MCP Apps (such as **Antigravity / AGY** and Claude Desktop), an interactive Before/After drag slider renders directly inside the conversation via a hidden session-scoped app-only reader (`thup_app_load_compare_images`) with **zero LLM image token overhead**.
 
 ---
 
@@ -33,9 +36,9 @@ Every Quick Restore run triggered through `@thup-ai/mcp` executes on **[THUP.AI]
 
 | THUP PureFrame 4.2 MP — Worm-Artifact Suppression (`-56.9%`) | Edge-Native 2D FFT Descreening — Silk Paper (`-28%` latency) |
 | :---: | :---: |
-| [![THUP PureFrame 1:1 4K wipe comparison](./docs/media/demo-pureframe-wipe.gif)](https://thup.ai/en/gallery/newborn-welcome-1950) | [![2D FFT spectral descreening wipe comparison](./docs/media/demo-fft-descreen.gif)](https://thup.ai/en/gallery) |
-| **Full-Scene 3D Camera Orbit** *(Web Workbench)* | **Client-LLM Interactive Popup + Paid 4K Restore** |
-| [![Full-scene 3D camera orbit animation](./docs/media/demo-3d-orbit.gif)](https://thup.ai) | [![MCP interactive workflow demo](./docs/media/demo-mcp-workflow.gif)](https://thup.ai/en/dashboard/settings) |
+| [![THUP PureFrame 1:1 4K wipe comparison](./docs/media/demo-pureframe-wipe.webp)](https://thup.ai/en/gallery/newborn-welcome-1950) | [![2D FFT spectral descreening wipe comparison](./docs/media/demo-fft-descreen.webp)](https://thup.ai/en/gallery) |
+| **Full-Scene 3D Camera Orbit** *(Web Workbench)* | **Client-LLM Interactive Popup + Inline Before/After Slider** |
+| [![Full-scene 3D camera orbit animation](./docs/media/demo-3d-orbit.webp)](https://thup.ai) | [![MCP interactive workflow demo](./docs/media/demo-mcp-workflow.webp)](https://thup.ai/en/gallery/harbor-family-portrait) |
 
 ---
 
@@ -153,7 +156,7 @@ npx -y @thup-ai/mcp config codex    # Codex CLI
 | `thup_account_balance` | `THUP_API_KEY` | Return available purchased credits and 2K (`2 cr`) / 4K (`4 cr`) rates. |
 | `thup_quote_restore` | `THUP_API_KEY` | Stream local photo bytes directly to `api.thup.ai` (zero Base64 in LLM context) and return exact credit cost + signed `quoteToken` (read-only, no charge). |
 | `thup_start_restore` | `THUP_API_KEY` | Deduct quoted credits and launch Quick Restore (requires `userConfirmedCost: true`). Supports `denoise` (`auto`/`light`/`strong`), `damage_cleanup`, `clarity`, `color_correction`, `colorize` (`natural`/`warm_vintage`/`soft_pastel`), `monochromeTone` (`clean_bw`/`warm_sepia`), `lighting_glare`, `descreen`, `dehaze`, and English `supplement`. |
-| `thup_get_restore_result` | `THUP_API_KEY` | Poll job status (`>= 5s` interval) and download finished 2K/4K image directly to `saveToPath` on disk. |
+| `thup_get_restore_result` | `THUP_API_KEY` | Poll job status (`>= 5s` interval), download finished 2K/4K image to `saveToPath`, auto-generate local `*-compare.html` slider, and render the inline MCP App slider (`ui://thup-ai/compare-preview.html`) in supporting hosts. |
 
 ---
 
@@ -161,7 +164,7 @@ npx -y @thup-ai/mcp config codex    # Codex CLI
 
 Making a YouTube video, blog post, newsletter, or social thread about **THUP.AI**, **THUP PureFrame**, or AI photo restoration engineering?
 
-You are welcome to reuse, crop, and edit all animated GIFs in [`docs/media/`](./docs/media/) and all 1:1 4K comparison plates in [`thup-ai/imaging-engineering`](https://github.com/thup-ai/imaging-engineering)—**including in monetized content**—under **CC BY 4.0**. Simply credit **THUP.AI** and link `https://thup.ai` (no separate permission needed).
+You are welcome to reuse, crop, and edit all animated WebP demos in [`docs/media/`](./docs/media/) and all 1:1 4K comparison plates in [`thup-ai/imaging-engineering`](https://github.com/thup-ai/imaging-engineering)—**including in monetized content**—under **CC BY 4.0**. Simply credit **THUP.AI** and link `https://thup.ai` (no separate permission needed).
 
 ---
 
