@@ -1,7 +1,7 @@
 {
   "name": "@thup-ai/mcp",
   "version": "1.0.0",
-  "description": "Interactive Photo Restoration MCP server & Agent Skill for AGY, Claude Code, Cursor, Codex & DSH — free host-native mode (offline inspection, clickable Q&A, Before/After slider) plus optional THUP.AI 2K/4K archival restoration.",
+  "description": "All-in-one Photo Restoration MCP server, Agent Skill & zero-dependency TypeScript imaging engines (4K Spot Heal, sub-pixel Before/After Alignment, 128 MB Edge GenAI Image I/O) for AGY, Claude Code, Cursor, Codex & DSH.",
   "type": "module",
   "bin": {
     "thup-mcp": "./dist/cli.js"
@@ -12,6 +12,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./align": {
+      "types": "./dist/engines/align/index.d.ts",
+      "import": "./dist/engines/align/index.js"
+    },
+    "./spot-heal": {
+      "types": "./dist/engines/spot-heal/index.d.ts",
+      "import": "./dist/engines/spot-heal/index.js"
+    },
+    "./edge-io": {
+      "types": "./dist/engines/edge-io/index.d.ts",
+      "import": "./dist/engines/edge-io/index.js"
     }
   },
   "files": [
@@ -47,7 +59,12 @@
     "deepseek-harness",
     "photo-restoration",
     "image-restoration",
-    "pureframe",
+    "spot-healing",
+    "inpainting",
+    "poisson-blending",
+    "image-alignment",
+    "cloudflare-workers",
+    "zero-dependency",
     "4k-upscale",
     "thup-ai"
   ],

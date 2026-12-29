@@ -124,6 +124,33 @@ npx -y @thup-ai/mcp config codex    # Codex 命令
 
 ---
 
+## 内置 3 大零依赖纯 TS 图像处理引擎（MIT 开源，子路径直接导入）
+
+除 MCP 助手与 Agent Skill 外，`@thup-ai/mcp` 直接内置了 **3 套生产验证、零第三方依赖的纯 TypeScript 影像处理引擎**，支持浏览器、Web Worker、Node、Bun 与 Cloudflare Workers 按子路径按需导入：
+
+| 子路径导出 | 解决的核心工程问题 | 关键指标 |
+| :--- | :--- | :--- |
+| **`@thup-ai/mcp/spot-heal`** | 4K 污点修复画笔与仿制图章（`src/engines/spot-heal`） | Telea FMM + Criminisi 纹理补全 + 红黑 SOR 泊松融合（4K 下 `r=180` 约 `~40 ms`） |
+| **`@thup-ai/mcp/align`** | AI 前后对比滑块色彩无关亚像素配准（`src/engines/align`） | Sobel 边缘金字塔 + 各向异性缩放 + NCC（`~150 ms`、`~1 px` 精度，跨黑白上色与比例跳变） |
+| **`@thup-ai/mcp/edge-io`** | 128 MB 边缘 Worker 零 OOM 图片流式 I/O（`src/engines/edge-io`） | 流式拆解 64 MB Base64 JSON（自动丢弃 Gemini `"thought": true` 草稿图）+ `< 300 KB` 内存 4K PNG 蒙版转码 |
+
+| `@thup-ai/mcp/spot-heal` — 4K 污点修复与仿制图章实测 | `@thup-ai/mcp/align` — 亚像素前后对比配准实测 |
+| :---: | :---: |
+| ![4K 污点修复画笔与仿制图章实测对比](./docs/media/spot-heal-demo.jpg) | ![Sobel 边缘金字塔亚像素配准实测验证](./docs/media/alignment-verification.jpg) |
+
+```ts
+// 1. 4K 污点修复画笔与仿制图章（浏览器 / Web Worker / Node）
+import { applySpotHealRoi, rasterizeStrokeMask } from "@thup-ai/mcp/spot-heal";
+
+// 2. 色彩无关的前后对比亚像素配准内核
+import { alignResultToOriginal, grayFromRgba } from "@thup-ai/mcp/align";
+
+// 3. 128 MB 边缘 Worker 流式 Base64 JSON 拆解与 4K PNG 蒙版转码
+import { extractBase64Image, convertAlphaMaskToBinaryRgbPng } from "@thup-ai/mcp/edge-io";
+```
+
+---
+
 ## 更多影像工程实测演示（可选 2K/4K 云端管线）
 
 | THUP PureFrame 4.2 MP — 消除 4K 蠕虫纹（`-56.9%`） | 纯 TS 2D FFT 频域去网点 — 丝绸压纹相纸（耗时 `-28%`） |
@@ -138,12 +165,9 @@ npx -y @thup-ai/mcp config codex    # Codex 命令
 
 [`docs/media/`](./docs/media/) 中的全部演示动画与 1:1 对比图，以及 [`thup-ai/imaging-engineering`](https://github.com/thup-ai/imaging-engineering) 中的技术对比图，均按 **CC BY 4.0** 开放引用与剪辑（允许用于商业变现视频与文章），只需署名 **THUP.AI** 并附上 `https://thup.ai`。
 
-## 相关开源仓库
+## 配套技术研究仓库
 
 | 仓库 | 简介 | 协议 |
 | :--- | :--- | :---: |
-| [**`thup-mcp`**](https://github.com/thup-ai/thup-mcp) | 交互式老照片修复 MCP 助手与 Agent Skill（`@thup-ai/mcp`），支持免费宿主模式与可选 2K/4K 云端管线。 | MIT |
-| [**`imaging-engineering`**](https://github.com/thup-ai/imaging-engineering) | 6 篇带 1:1 4K 实测图的影像工程技术笔记 *(中/英双语)*。 | CC BY 4.0 |
-| [**`spot-heal`**](https://github.com/thup-ai/spot-heal) | 零依赖纯 TS 4K 污点修复画笔与仿制图章引擎（4K 下 ~40 ms）。 | MIT |
-| [**`before-after-align`**](https://github.com/thup-ai/before-after-align) | 零依赖色彩无关 Sobel 边缘金字塔亚像素对比配准内核。 | MIT |
-| [**`edge-genai-image-io`**](https://github.com/thup-ai/edge-genai-image-io) | 128 MB 边缘 Worker 零 OOM 流式拆 Base64 JSON 与 `< 300 KB` 4K PNG 蒙版转码库。 | MIT |
+| [**`thup-ai/thup-mcp`**](https://github.com/thup-ai/thup-mcp) *（本主力仓库）* | 交互式老照片修复 MCP 助手、Agent Skill 与 3 大内置零依赖 TS 图像处理引擎（`spot-heal`、`align`、`edge-io`）。 | MIT |
+| [**`thup-ai/imaging-engineering`**](https://github.com/thup-ai/imaging-engineering) | 6 篇带 1:1 4K 实测图的影像工程技术笔记（THUP PureFrame、2D FFT 去网点、3D 环绕、像素锁定等）。*(中/英双语)* | CC BY 4.0 |

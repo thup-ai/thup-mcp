@@ -138,6 +138,33 @@ npx -y @thup-ai/mcp config codex    # Codex CLI
 
 ---
 
+## Bundled Open-Source Imaging Engines (Zero Dependencies · MIT)
+
+In addition to the MCP server and Agent Skill, `@thup-ai/mcp` ships **three production-tested, zero-dependency pure-TypeScript imaging engines** as tree-shakeable subpath exports (browser, Web Worker, Node, Bun, and Cloudflare Workers):
+
+| Subpath Import | What It Solves | Key Specs |
+| :--- | :--- | :--- |
+| **`@thup-ai/mcp/spot-heal`** | 4K Spot Healing Brush & Clone Stamp (`src/engines/spot-heal`) | Telea FMM + Criminisi exemplar + warm-started Red-Black SOR Poisson solver (`~40 ms` at 4K `r=180`) |
+| **`@thup-ai/mcp/align`** | Color-invariant sub-pixel registration for before/after sliders (`src/engines/align`) | Sobel edge-pyramid + anisotropic scale + NCC (`~150 ms`, `~1 px` accuracy across B&W->color & `21:9` aspect snaps) |
+| **`@thup-ai/mcp/edge-io`** | Zero-OOM GenAI image I/O inside 128 MB edge isolates (`src/engines/edge-io`) | Streaming 64 MB Base64 JSON extractor (auto-discards Gemini `"thought": true` drafts) + `< 300 KB` streaming 4K PNG mask transcoder |
+
+| `@thup-ai/mcp/spot-heal` — 4K Spot Healing & Clone Stamp | `@thup-ai/mcp/align` — Sub-Pixel Before/After Registration |
+| :---: | :---: |
+| ![4K Spot Healing Brush & Clone Stamp real before/after](./docs/media/spot-heal-demo.jpg) | ![Sub-pixel Sobel edge-pyramid alignment verification](./docs/media/alignment-verification.jpg) |
+
+```ts
+// 1. 4K Spot Healing Brush & Clone Stamp (browser / Web Worker / Node)
+import { applySpotHealRoi, rasterizeStrokeMask } from "@thup-ai/mcp/spot-heal";
+
+// 2. Color-invariant Before/After Sub-Pixel Alignment
+import { alignResultToOriginal, grayFromRgba } from "@thup-ai/mcp/align";
+
+// 3. 128 MB Edge Worker Streaming Base64 JSON Extractor & 4K PNG Mask Transcoder
+import { extractBase64Image, convertAlphaMaskToBinaryRgbPng } from "@thup-ai/mcp/edge-io";
+```
+
+---
+
 ## More Imaging Demos (Optional 2K/4K Cloud Pipeline)
 
 | THUP PureFrame 4.2 MP — Grain Worm Suppression (`-56.9%`) | Edge-Native 2D FFT Descreening — Silk Paper (`-28%` latency) |
@@ -152,15 +179,12 @@ npx -y @thup-ai/mcp config codex    # Codex CLI
 
 All animated WebP demos and 1:1 comparison plates in [`docs/media/`](./docs/media/) and [`thup-ai/imaging-engineering`](https://github.com/thup-ai/imaging-engineering) may be reused, cropped, and edited—including in monetized videos or articles—under **CC BY 4.0** by crediting **THUP.AI** (`https://thup.ai`).
 
-## Related Open-Source Repositories
+## Companion Research Repository
 
 | Repository | Description | License |
 | :--- | :--- | :---: |
-| [**`thup-mcp`**](https://github.com/thup-ai/thup-mcp) | Interactive Photo Restore MCP server & Agent Skill (`@thup-ai/mcp`) for AGY, Claude Code, Cursor, Codex & DSH. | MIT |
-| [**`imaging-engineering`**](https://github.com/thup-ai/imaging-engineering) | 6 empirical imaging engineering notes with 1:1 4K crops *(EN / 中文)*. | CC BY 4.0 |
-| [**`spot-heal`**](https://github.com/thup-ai/spot-heal) | Zero-dependency pure-TS 4K Spot Healing Brush & Clone Stamp engine (~40 ms at 4K). | MIT |
-| [**`before-after-align`**](https://github.com/thup-ai/before-after-align) | Zero-dependency color-invariant Sobel edge-pyramid sub-pixel registration kernel. | MIT |
-| [**`edge-genai-image-io`**](https://github.com/thup-ai/edge-genai-image-io) | Zero-OOM streaming Base64 JSON extractor and `< 300 KB` 4K PNG mask transcoder for 128 MB edge isolates. | MIT |
+| [**`thup-ai/thup-mcp`**](https://github.com/thup-ai/thup-mcp) *(this repo)* | Flagship Photo Restore MCP server, Agent Skill & 3 bundled zero-dependency TS imaging engines (`spot-heal`, `align`, `edge-io`). | MIT |
+| [**`thup-ai/imaging-engineering`**](https://github.com/thup-ai/imaging-engineering) | 6 empirical imaging engineering notes with 1:1 4K ablations (THUP PureFrame, 2D FFT descreening, 3D orbit, pixel copy-lock, registration, archival trade-offs). *(EN / 中文)* | CC BY 4.0 |
 
 ## License
 
