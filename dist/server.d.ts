@@ -1,0 +1,140 @@
+import { type ThupClientConfig } from "./client.js";
+export declare const MCP_PROTOCOL_VERSION = "2024-11-05";
+export declare const SERVER_NAME = "@thup-ai/mcp";
+export declare const SERVER_VERSION = "1.0.0";
+export interface JsonRpcRequest {
+    jsonrpc?: string;
+    id?: string | number | null;
+    method: string;
+    params?: Record<string, unknown>;
+}
+export interface JsonRpcResponse {
+    jsonrpc: "2.0";
+    id: string | number | null;
+    result?: unknown;
+    error?: {
+        code: number;
+        message: string;
+        data?: unknown;
+    };
+}
+export declare const TOOL_DEFINITIONS: readonly [{
+    readonly name: "thup_inspect_photo";
+    readonly description: "FREE local tool (zero account, zero network). Inspects a local JPEG/PNG/WebP photo's dimensions, file size, aspect ratio, and recommends THUP.AI Quick Restore settings (2K vs 4K and THUP PureFrame Auto).";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly imagePath: {
+                readonly type: "string";
+                readonly description: "Absolute or relative path to a local JPEG, PNG, or WebP photo.";
+            };
+        };
+        readonly required: readonly ["imagePath"];
+        readonly additionalProperties: false;
+    };
+}, {
+    readonly name: "thup_account_balance";
+    readonly description: "Check available purchased THUP.AI credits and 2K/4K Quick Restore pricing. Requires THUP_API_KEY.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {};
+        readonly additionalProperties: false;
+    };
+}, {
+    readonly name: "thup_quote_restore";
+    readonly description: "Upload a local photo directly to THUP.AI and generate a read-only signed Quick Restore quote (NO credits are charged). Always show the returned creditCost to the user before calling thup_start_restore.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly imagePath: {
+                readonly type: "string";
+                readonly description: "Local path to the photo to restore (JPEG/PNG/WebP, max 10 MB).";
+            };
+            readonly imageSize: {
+                readonly type: "string";
+                readonly enum: readonly ["1K", "2K", "4K"];
+                readonly description: "Output resolution tier. Default: 4K (4 credits; 1K/2K = 2 credits).";
+            };
+            readonly operations: {
+                readonly type: "array";
+                readonly items: {
+                    readonly type: "string";
+                    readonly enum: readonly ["denoise", "damage_cleanup", "clarity", "color_correction", "colorize", "lighting_glare", "descreen", "dehaze"];
+                };
+                readonly description: "Quick Restore capabilities to enable. Default: ['denoise', 'damage_cleanup', 'clarity', 'color_correction']. Add 'colorize' to colorize B&W photos, 'descreen' for halftone/silk-paper prints, 'dehaze' for faded haze.";
+            };
+            readonly denoiseMode: {
+                readonly type: "string";
+                readonly enum: readonly ["auto", "light", "strong"];
+                readonly description: "THUP PureFrame grain suppression tier (active when 'denoise' is in operations). Default 'auto' leaves clean photos untouched and removes 4K worm artifacts on grainy film.";
+            };
+            readonly colorizeStyle: {
+                readonly type: "string";
+                readonly enum: readonly ["natural", "warm_vintage", "soft_pastel"];
+                readonly description: "Optional period palette when 'colorize' is included.";
+            };
+            readonly monochromeTone: {
+                readonly type: "string";
+                readonly enum: readonly ["clean_bw", "warm_sepia"];
+                readonly description: "Optional tone when keeping the photograph monochrome.";
+            };
+            readonly outputFormat: {
+                readonly type: "string";
+                readonly enum: readonly ["jpeg", "png"];
+                readonly description: "Output file format. Default: jpeg.";
+            };
+            readonly supplement: {
+                readonly type: "string";
+                readonly description: "Optional concise English restoration note (max 2000 chars, e.g. 'Keep the original sepia mood and storefront sign lettering intact').";
+            };
+        };
+        readonly required: readonly ["imagePath"];
+        readonly additionalProperties: false;
+    };
+}, {
+    readonly name: "thup_start_restore";
+    readonly description: "Submit a quoted paid Quick Restore job on THUP.AI (deducts purchased credits; failed jobs refund automatically). NEVER call without explicit user approval of the quoted cost.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly quoteToken: {
+                readonly type: "string";
+                readonly description: "Signed quoteToken returned by thup_quote_restore.";
+            };
+            readonly acceptedQuoteId: {
+                readonly type: "string";
+                readonly description: "quoteId returned by thup_quote_restore.";
+            };
+            readonly userConfirmedCost: {
+                readonly type: "boolean";
+                readonly description: "Must be true ONLY after the user has explicitly confirmed the credit cost.";
+            };
+        };
+        readonly required: readonly ["quoteToken", "acceptedQuoteId", "userConfirmedCost"];
+        readonly additionalProperties: false;
+    };
+}, {
+    readonly name: "thup_get_restore_result";
+    readonly description: "Check status of a THUP.AI Quick Restore run (wait >= 5 seconds between polls). When state is 'completed' and saveToPath is provided, downloads the restored 2K/4K image directly to local disk.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly runId: {
+                readonly type: "string";
+                readonly description: "runId returned by thup_start_restore.";
+            };
+            readonly saveToPath: {
+                readonly type: "string";
+                readonly description: "Optional local file path where the completed restored photo should be saved.";
+            };
+        };
+        readonly required: readonly ["runId"];
+        readonly additionalProperties: false;
+    };
+}];
+export declare class ThupMcpServer {
+    private readonly client;
+    constructor(config?: ThupClientConfig);
+    handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse | null>;
+    private dispatchTool;
+}

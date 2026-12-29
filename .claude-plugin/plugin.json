@@ -1,0 +1,22 @@
+{
+  "name": "thup-restore",
+  "version": "1.0.0",
+  "description": "THUP.AI Quick Restore MCP server and Agent Skill for archival 2K/4K photo restoration with THUP PureFrame and 2D FFT descreening.",
+  "author": {
+    "name": "THUP.AI",
+    "url": "https://thup.ai"
+  },
+  "homepage": "https://thup.ai",
+  "repository": "https://github.com/thup-ai/thup-mcp",
+  "license": "MIT",
+  "skills": ["./skills/thup-restore"],
+  "mcpServers": {
+    "thup-ai": {
+      "command": "npx",
+      "args": ["-y", "@thup-ai/mcp"],
+      "env": {
+        "THUP_API_KEY": "${THUP_API_KEY}"
+      }
+    }
+  }
+}

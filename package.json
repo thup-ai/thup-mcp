@@ -1,0 +1,56 @@
+{
+  "name": "@thup-ai/mcp",
+  "version": "1.0.0",
+  "description": "Official MCP server and Agent Skills for THUP.AI Quick Restore (2K/4K archival photo restoration with THUP PureFrame & 2D FFT descreening) plus free local photo inspection.",
+  "type": "module",
+  "bin": {
+    "thup-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run build"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "agent-skills",
+    "claude-code",
+    "cursor",
+    "codex",
+    "photo-restoration",
+    "image-restoration",
+    "pureframe",
+    "4k-upscale",
+    "thup-ai"
+  ],
+  "homepage": "https://thup.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thup-ai/thup-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thup-ai/thup-mcp/issues"
+  },
+  "license": "MIT"
+}

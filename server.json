@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.thup/mcp",
+  "description": "THUP.AI Quick Restore MCP server for archival 2K/4K photo restoration (THUP PureFrame + 2D FFT descreening) and free local photo inspection.",
+  "repository": {
+    "url": "https://github.com/thup-ai/thup-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@thup-ai/mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "THUP_API_KEY",
+          "description": "Personal API key (thup_sk_...) from https://thup.ai/en/dashboard/settings (optional for local thup_inspect_photo).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
