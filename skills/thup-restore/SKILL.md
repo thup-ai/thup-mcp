@@ -1,58 +1,61 @@
 ---
 name: thup-restore
-description: Restore archival, damaged, faded, halftone, or grainy photographs to 2K/4K using THUP.AI Quick Restore (THUP PureFrame 4.2 MP + 2D FFT descreening) via @thup-ai/mcp. Guides the host agent's own LLM through 1-3 adaptive clickable multiple-choice rounds (zero extra server LLM cost) before quoting and restoring.
-compatibility: Works with Antigravity (AGY), Claude Code, Cursor, Codex, DeepSeek Harness (DSH), and any MCP client. Local photo inspection (thup_inspect_photo) runs offline with zero account; hosted 2K/4K Quick Restore requires THUP_API_KEY (https://thup.ai/en/dashboard/settings) and purchased THUP.AI credits.
+description: Interactive photo restoration assistant for AI coding agents via @thup-ai/mcp. Supports a 100% free host-native workflow (offline photo inspection, 1-3 round clickable Q&A, built-in Antigravity/GPT image editing using your own host quota, and interactive Before/After slider preview) plus an optional THUP.AI 2K/4K archival pipeline when higher resolution, anti-worm grain control, or halftone descreening is needed.
+compatibility: Works with Antigravity (AGY), Claude Code, Cursor, Codex, DeepSeek Harness (DSH), and any MCP client. Free Host-Native Mode (thup_inspect_photo + thup_create_compare_preview + built-in host image editor) requires ZERO account and ZERO API key. Optional cloud 2K/4K restoration uses THUP_API_KEY (https://thup.ai/en/dashboard/settings).
 metadata:
   version: "1.0.0"
   homepage: "https://thup.ai"
   repository: "https://github.com/thup-ai/thup-mcp"
 ---
 
-# THUP.AI Quick Restore Skill
+# Photo Restore Skill (`@thup-ai/mcp`)
 
-Restore old, faded, scratched, halftone, or grainy photographs directly from **Antigravity (AGY)**, **Claude Code**, **Cursor**, **Codex**, **DeepSeek Harness (DSH)**, or any MCP client using THUP.AI's production Quick Restore pipeline (THUP PureFrame 4.2 MP + edge-native 2D FFT descreening + 2K/4K archival restoration).
+Turn **Antigravity (AGY)**, **Claude Code**, **Cursor**, **Codex**, **DeepSeek Harness (DSH)**, or any MCP client into an interactive photo restoration assistant with two seamless execution modes:
 
-## Local vs. Hosted Tools
+- **Free Host-Native Mode (`$0`, no account, no API key)**: Inspect locally, run 1-3 clickable Q&A rounds on your host LLM, restore directly with your host's built-in image generator/editor (e.g., Antigravity `image-generator` or GPT built-in image editing using your own host quota), and inspect the result in an interactive Before/After drag slider.
+- **Optional THUP.AI 2K/4K Pipeline (`THUP_API_KEY`)**: When you need true 2K/4K archival resolution, anti-worm grain suppression (PureFrame), halftone/silk-paper 2D FFT descreening, or pixel-locked zero framing drift.
+
+## Local Free vs. Optional Cloud Tools
 
 | Tool | Account / Credits | Purpose |
 | :--- | :--- | :--- |
-| `thup_inspect_photo` | **Free (local, offline, $0 LLM)** | Parse local JPEG/PNG/WebP dimensions, verify `<= 10 MB`, recommend 2K/4K + PureFrame Auto, and return the 1-3 round `clientGuidedInterview` blueprint |
-| `thup_account_balance` | Requires `THUP_API_KEY` | Check available purchased credits and 2K/4K rates |
-| `thup_quote_restore` | Requires `THUP_API_KEY` (read-only) | Stream local photo bytes directly to `api.thup.ai` (zero Base64 bloat) and return exact credit cost + signed `quoteToken` |
-| `thup_start_restore` | **Spends purchased credits** | Submit the quoted Quick Restore job (auto-refunds on failure) |
-| `thup_get_restore_result` | Requires `THUP_API_KEY` | Poll job status (`>= 5s`), save finished 2K/4K output directly to disk, generate a zero-dependency local Before/After slider (`*-compare.html`), and render an inline interactive MCP App slider in supporting hosts (e.g., Antigravity / AGY) |
+| `thup_inspect_photo` | **Free (local, offline)** | Parse local JPEG/PNG/WebP dimensions, check size, recommend settings, and return the 1-3 round `clientGuidedInterview` Q&A blueprint |
+| `thup_create_compare_preview` | **Free (local, offline)** | Build a standalone offline Before/After slider (`*-compare.html`) and render the inline MCP App drag slider (`ui://thup-ai/compare-preview.html`) for any original + restored image pair |
+| `thup_account_balance` | Optional `THUP_API_KEY` | Check available purchased THUP.AI credits and 2K/4K rates |
+| `thup_quote_restore` | Optional `THUP_API_KEY` (read-only) | Stream local photo bytes directly to `api.thup.ai` (zero Base64 bloat) and return exact credit cost + signed `quoteToken` |
+| `thup_start_restore` | **Spends purchased credits** | Submit the quoted 2K/4K Quick Restore job (auto-refunds on failure) |
+| `thup_get_restore_result` | Optional `THUP_API_KEY` | Poll job status (`>= 5s`), save finished 2K/4K output to disk, write `*-compare.html`, and open the inline MCP App Before/After slider |
 
-## Host-LLM Interactive Q&A Workflow (1-3 Adaptive Rounds, Zero Server LLM Cost)
+## Adaptive Interactive Workflow (1-3 Clickable Rounds, Zero Extra Server LLM Cost)
 
-Your host coding agent already has its own multimodal LLM—do **not** rely on any extra server-side LLM analysis endpoint. Follow this lightweight adaptive flow:
-
-1. **Inspect locally first**:
-   - Call `thup_inspect_photo` on the local file (free, offline, verifies `<= 10 MB` and gives `recommendation` + `clientGuidedInterview`).
-   - If your host supports reading images directly, inspect the local photo visually yourself so your choices match actual visible defects (scratches, yellowing, halftone print weave, film grain, or B&W vs. color).
-2. **Run 1-3 adaptive clickable multiple-choice rounds (converge early!)**:
-   - Use your host client's **native interactive choice popup** whenever available:
-     - **Antigravity (AGY)**: `ask_question` tool (supports multi-select & single-select cards with `(Recommended)` labels)
-     - **Claude Code**: `AskUserQuestion` tool
-     - **Cursor / DeepSeek Harness (DSH)**: native interactive selection prompt
+1. **Inspect locally first (always free)**:
+   - Call `thup_inspect_photo` on the local photo.
+   - If your host supports reading images directly, visually inspect the photo yourself so your suggested options match real visible defects (scratches, fading, halftone/silk weave, film grain, or B&W vs. color).
+2. **Run 1-3 adaptive clickable Q&A rounds (converge early!)**:
+   - Use your host's native interactive choice widget whenever available:
+     - **Antigravity (AGY)**: `ask_question`
+     - **Claude Code**: `AskUserQuestion`
+     - **Cursor / DeepSeek Harness (DSH)**: native interactive prompt
      - **Plain CLI fallback**: concise numbered choices (`1 / 2 / 3`)
-   - Follow the `clientGuidedInterview` rounds from `thup_inspect_photo`, **skipping any round that is unnecessary or already answered by the user**:
-     - **Round 1 — Damage & Color Intent**: core operations multi-select (`damage_cleanup`, `clarity`, `color_correction`, plus `descreen` if halftone/silk-paper texture is visible, `dehaze` if foggy, `lighting_glare` if glare/flash spots appear) + B&W colorization choice (`colorizeStyle`: `natural` / `warm_vintage` / `soft_pastel` vs `monochromeTone`: `clean_bw` / `warm_sepia`) **only if the photo is monochrome/faded sepia**.
-     - **Round 2 — Film Grain / Texture (`THUP PureFrame`)**: ask if the photo shows noticeable grain/noise or if the user cares about texture (`auto` Recommended / `light` / `strong` / `off`); otherwise default to `denoise` + `denoiseMode: "auto"` and merge straight into the final round.
-     - **Round 3 — Output Resolution & Format**: `4K (4 credits)` vs `2K (2 credits)` vs `1K (2 credits)` and `JPEG` vs `PNG` (skip if user already stated resolution/format).
-   - **Fast-path**: If the user gave complete explicit instructions up front (e.g., *"Restore grandpa.jpg to 4K, natural colorize, PureFrame Auto"*), skip Q&A rounds entirely and go straight to Step 3!
-3. **Quote before spending (mandatory)**:
-   - Call `thup_quote_restore` with the chosen parameters.
-   - Present a clean confirmation popup or prompt showing the exact `creditCost` (2 credits for 1K/2K, 4 credits for 4K), `outputDimensions`, enabled `operations`, and `denoiseMode` — with explicit **Confirm & Restore** vs **Cancel** choices.
-4. **Never spend credits without explicit user confirmation**:
-   - Only call `thup_start_restore` with `userConfirmedCost: true` AFTER the user approves the exact quoted cost.
-5. **Poll politely, save to disk & present Before/After preview**:
-   - Wait at least **5 seconds** between `thup_get_restore_result` calls until `state` is `completed` or `failed`.
-   - Pass `saveToPath` so the restored 2K/4K image is written directly to local disk (never inline Base64).
-   - `thup_get_restore_result` automatically writes a standalone interactive Before/After drag-slider HTML file (`compareHtmlPath`, zero dependencies) beside the output AND triggers the inline MCP App interactive comparison widget (`ui://thup-ai/compare-preview.html`) in hosts that support MCP Apps (such as Antigravity / AGY). Share both `savedPath` and `compareHtmlPath` with the user.
+   - Follow `clientGuidedInterview` from `thup_inspect_photo`, skipping rounds already answered by the user or irrelevant to the photo:
+     - **Round 1 — Damage & Color Intent**: core operations multi-select + colorize vs. monochrome choice (only if photo is B&W/sepia).
+     - **Round 2 — Film Grain / Texture**: ask if visible grain/noise matters; otherwise default to `auto`.
+     - **Round 3 — Execution Engine**: let the user choose between:
+       - **Free — Host Built-in Image Tool (`$0`)**: uses the user's own Antigravity / GPT built-in image quota (no THUP.AI account needed; note that built-in tools typically output ~1K-2K rather than 4K).
+       - **THUP.AI 2K / 4K Pipeline**: 2 credits (2K) or 4 credits (4K) for true 4K detail, anti-worm grain control, halftone descreening, and zero framing drift.
+   - **Fast-path**: If the user already specified both options and engine up front, skip Q&A rounds cleanly.
+3. **Execute the chosen track**:
+   - **Track A — Free Host-Native Mode (`host_free`)**:
+     1. Translate the user's chosen Q&A answers into a concise, plain-English restoration request (keep original framing, faces, and readable text intact).
+     2. Call your host's built-in image editing/generation tool (e.g., `image-generator` in Antigravity / AGY, or built-in GPT image editing) using the local photo as reference and save the restored image to disk. *(If your host has no built-in image editor, give the user the concise English brief so they can run it anywhere, or offer to switch to Track B.)*
+     3. Immediately call **`thup_create_compare_preview(originalPath, restoredPath)`** so the user gets both the offline `*-compare.html` slider and the inline MCP App Before/After slider in supporting hosts.
+   - **Track B — Optional THUP.AI 2K/4K Mode (`thup_4k` / `thup_2k`)**:
+     1. Call `thup_quote_restore` first and show exact `creditCost` + `outputDimensions` in a confirmation prompt (**Confirm & Restore** vs **Cancel**).
+     2. **NEVER** call `thup_start_restore` without explicit user approval (`userConfirmedCost: true`).
+     3. Poll `thup_get_restore_result` (`>= 5s` interval) with `saveToPath` — it saves the 2K/4K file to disk, writes `*-compare.html`, and opens the inline MCP App Before/After slider.
 
 ## Error & Formatting Rules
 
-- **`MISSING_API_KEY`**: Direct the user to `https://thup.ai/en/dashboard/settings` (Settings → API key) to create a `thup_sk_...` key and stop.
-- **`OUT_OF_CREDITS`**: Show `https://thup.ai/en/pricing` (one-time non-expiring credit packs, no subscription) and stop — do not silently downgrade resolution unless the user asks.
-- **English `supplement` only**: If passing an optional `supplement` note to `thup_quote_restore`, write it in concise English regardless of the user's conversation language.
-- **Default PureFrame**: Keep `denoise` enabled with `denoiseMode: "auto"` by default so clean photos pass through untouched while grainy archival scans avoid 4K worm artifacts. Omit `denoise` only if the user explicitly asks to preserve raw film grain.
+- **`MISSING_API_KEY`** (Track B only): Offer either **Free Host-Native Mode** right now (`$0`) OR creating a `thup_sk_...` key at `https://thup.ai/en/dashboard/settings`.
+- **`OUT_OF_CREDITS`** (Track B only): Show `https://thup.ai/en/pricing` (one-time non-expiring credit packs, no subscription) or offer Free Host-Native Mode — do not silently downgrade resolution unless asked.
+- **English `supplement` only**: Write optional `supplement` notes for `thup_quote_restore` in concise English regardless of conversation language.

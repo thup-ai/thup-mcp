@@ -58,6 +58,7 @@ export declare function buildClientGuidedInterview(longEdge: number): {
             }[];
         }[];
     })[];
+    freeHostModeGuidance: string;
     finalConfirmationGate: string;
 };
 /** Generate ready-to-paste client configuration snippets for supported AI coding agents. */
@@ -91,6 +92,38 @@ export declare const TOOL_DEFINITIONS: readonly [{
         };
         readonly required: readonly ["imagePath"];
         readonly additionalProperties: false;
+    };
+}, {
+    readonly name: "thup_create_compare_preview";
+    readonly description: "FREE local tool (zero account, zero API key, zero network). Given any local originalPath and restoredPath (such as output from Antigravity built-in image generation, GPT built-in image editing, or any local tool), generates a standalone offline Before/After drag-slider HTML page (<name>-compare.html) and renders an inline MCP App Before/After slider in supporting hosts.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly originalPath: {
+                readonly type: "string";
+                readonly description: "Local path to the original source photograph (JPEG/PNG/WebP).";
+            };
+            readonly restoredPath: {
+                readonly type: "string";
+                readonly description: "Local path to the restored photograph (JPEG/PNG/WebP).";
+            };
+            readonly compareHtmlPath: {
+                readonly type: "string";
+                readonly description: "Optional path for the generated standalone HTML slider (defaults to <restoredStem>-compare.html).";
+            };
+            readonly label: {
+                readonly type: "string";
+                readonly description: "Optional short label shown in the comparison header (e.g., 'Host Built-in Free Restore').";
+            };
+        };
+        readonly required: readonly ["originalPath", "restoredPath"];
+        readonly additionalProperties: false;
+    };
+    readonly _meta: {
+        readonly ui: {
+            readonly resourceUri: "ui://thup-ai/compare-preview.html";
+        };
+        readonly "ui/resourceUri": "ui://thup-ai/compare-preview.html";
     };
 }, {
     readonly name: "thup_account_balance";

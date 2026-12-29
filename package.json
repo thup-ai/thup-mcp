@@ -1,7 +1,7 @@
 {
   "name": "@thup-ai/mcp",
   "version": "1.0.0",
-  "description": "Official MCP server and Agent Skills for THUP.AI Quick Restore (2K/4K archival photo restoration with THUP PureFrame & 2D FFT descreening) plus free local photo inspection.",
+  "description": "Interactive Photo Restoration MCP server & Agent Skill for AGY, Claude Code, Cursor, Codex & DSH — free host-native mode (offline inspection, clickable Q&A, Before/After slider) plus optional THUP.AI 2K/4K archival restoration.",
   "type": "module",
   "bin": {
     "thup-mcp": "./dist/cli.js"

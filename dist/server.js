@@ -131,36 +131,36 @@ export function buildClientGuidedInterview(longEdge) {
             },
             {
                 round: 3,
-                title: "Output Resolution & Format",
-                condition: "Skip if the user already specified 2K/4K and format.",
+                title: "Engine, Resolution & Format",
+                condition: "Skip if the user already specified free host mode vs THUP.AI 2K/4K.",
                 questions: [
                     {
-                        id: "imageSize",
+                        id: "executionEngine",
                         multiSelect: false,
-                        prompt: "Choose target output resolution:",
+                        prompt: "Choose how to run this restoration:",
                         options: [
                             {
-                                value: "4K",
+                                value: "host_free",
+                                label: "Free — Use my host's built-in image tool ($0, uses your own AGY / GPT quota; ~1K-2K, no THUP.AI account needed)",
+                            },
+                            {
+                                value: "thup_4k",
                                 label: recSize === "4K"
-                                    ? "4K Archival (Recommended, 4 credits)"
-                                    : "4K Archival (4 credits)",
+                                    ? "THUP.AI 4K Pipeline (Recommended for 4K/grain/print, 4 credits — anti-worm + zero framing drift)"
+                                    : "THUP.AI 4K Pipeline (4 credits — true 4K, anti-worm + zero framing drift)",
                             },
                             {
-                                value: "2K",
+                                value: "thup_2k",
                                 label: recSize === "2K"
-                                    ? "2K Standard (Recommended, 2 credits)"
-                                    : "2K Standard (2 credits)",
-                            },
-                            {
-                                value: "1K",
-                                label: "1K Compact (2 credits)",
+                                    ? "THUP.AI 2K Pipeline (Recommended for 2K, 2 credits)"
+                                    : "THUP.AI 2K Pipeline (2 credits)",
                             },
                         ],
                     },
                     {
                         id: "outputFormat",
                         multiSelect: false,
-                        prompt: "Choose output file format:",
+                        prompt: "Choose output file format (for THUP.AI 2K/4K):",
                         options: [
                             { value: "jpeg", label: "JPEG (Recommended, compact)" },
                             { value: "png", label: "PNG (Lossless)" },
@@ -169,7 +169,8 @@ export function buildClientGuidedInterview(longEdge) {
                 ],
             },
         ],
-        finalConfirmationGate: "After answers are collected, call thup_quote_restore, display the exact creditCost and outputDimensions in a confirmation prompt (Confirm & Restore vs Cancel), and ONLY call thup_start_restore with userConfirmedCost=true after explicit user confirmation.",
+        freeHostModeGuidance: "If the user picks 'host_free' (or has no THUP_API_KEY), summarize their chosen Q&A answers into a concise plain-English restoration brief, invoke your host's built-in image editor/generator (e.g., Antigravity image-generator or GPT built-in image editing) using the user's own host quota ($0 THUP.AI cost), save the output image, and call thup_create_compare_preview(originalPath, restoredPath) so the user still gets the interactive Before/After slider.",
+        finalConfirmationGate: "If using THUP.AI 2K/4K cloud mode, call thup_quote_restore first, display the exact creditCost and outputDimensions in a confirmation prompt (Confirm & Restore vs Cancel), and ONLY call thup_start_restore with userConfirmedCost=true after explicit user confirmation.",
     };
 }
 /** Generate ready-to-paste client configuration snippets for supported AI coding agents. */
@@ -243,6 +244,37 @@ export const TOOL_DEFINITIONS = [
             },
             required: ["imagePath"],
             additionalProperties: false,
+        },
+    },
+    {
+        name: "thup_create_compare_preview",
+        description: "FREE local tool (zero account, zero API key, zero network). Given any local originalPath and restoredPath (such as output from Antigravity built-in image generation, GPT built-in image editing, or any local tool), generates a standalone offline Before/After drag-slider HTML page (<name>-compare.html) and renders an inline MCP App Before/After slider in supporting hosts.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                originalPath: {
+                    type: "string",
+                    description: "Local path to the original source photograph (JPEG/PNG/WebP).",
+                },
+                restoredPath: {
+                    type: "string",
+                    description: "Local path to the restored photograph (JPEG/PNG/WebP).",
+                },
+                compareHtmlPath: {
+                    type: "string",
+                    description: "Optional path for the generated standalone HTML slider (defaults to <restoredStem>-compare.html).",
+                },
+                label: {
+                    type: "string",
+                    description: "Optional short label shown in the comparison header (e.g., 'Host Built-in Free Restore').",
+                },
+            },
+            required: ["originalPath", "restoredPath"],
+            additionalProperties: false,
+        },
+        _meta: {
+            ui: { resourceUri: COMPARE_APP_URI },
+            "ui/resourceUri": COMPARE_APP_URI,
         },
     },
     {
@@ -542,6 +574,49 @@ export class ThupMcpServer {
                         apiKeySettings: SETTINGS_URL,
                         pricing: PRICING_URL,
                     },
+                };
+            }
+            case "thup_create_compare_preview": {
+                const origRaw = String(args.originalPath ?? "").trim();
+                const restRaw = String(args.restoredPath ?? "").trim();
+                if (!origRaw || !restRaw) {
+                    throw new Error("Both originalPath and restoredPath are required.");
+                }
+                const origAbs = resolve(origRaw);
+                const restAbs = resolve(restRaw);
+                const [origBytes, restBytes] = await Promise.all([
+                    readFile(origAbs),
+                    readFile(restAbs),
+                ]);
+                const origInfo = inspectImageBytes(new Uint8Array(origBytes));
+                const restInfo = inspectImageBytes(new Uint8Array(restBytes));
+                this.authorizedFiles.add(origAbs);
+                this.authorizedFiles.add(restAbs);
+                const customHtml = typeof args.compareHtmlPath === "string" && args.compareHtmlPath.trim()
+                    ? resolve(args.compareHtmlPath.trim())
+                    : defaultCompareHtmlPath(restAbs);
+                const label = typeof args.label === "string" && args.label.trim()
+                    ? args.label.trim()
+                    : basename(restAbs);
+                const htmlDir = dirname(customHtml);
+                const html = buildStandaloneCompareHtml({
+                    title: label,
+                    beforeSrc: toRelativePosixUrl(htmlDir, origAbs),
+                    afterSrc: toRelativePosixUrl(htmlDir, restAbs),
+                    beforeDimensions: `${origInfo.width}x${origInfo.height}`,
+                    afterDimensions: `${restInfo.width}x${restInfo.height}`,
+                    imageSize: null,
+                    denoiseMode: null,
+                });
+                await writeFile(customHtml, html, "utf8");
+                return {
+                    state: "completed",
+                    mode: "local_compare_preview",
+                    originalPath: origAbs,
+                    savedPath: restAbs,
+                    originalDimensions: `${origInfo.width}x${origInfo.height}`,
+                    dimensions: `${restInfo.width}x${restInfo.height}`,
+                    compareHtmlPath: customHtml,
                 };
             }
             case "thup_account_balance":

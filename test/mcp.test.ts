@@ -64,6 +64,7 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
   const tools = (listRes?.result as { tools: { name: string }[] }).tools;
   expect(tools.map((t) => t.name)).toEqual([
     "thup_inspect_photo",
+    "thup_create_compare_preview",
     "thup_account_balance",
     "thup_quote_restore",
     "thup_start_restore",
@@ -365,4 +366,58 @@ test("formatClientConfig generates valid configs for AGY, DSH, Claude Code, Curs
 
   expect(formatClientConfig("claude")).toContain("claude mcp add");
   expect(formatClientConfig("codex")).toContain("codex mcp add");
+});
+
+test("Free Host-Native Mode: thup_create_compare_preview works offline with zero API key and feeds MCP App slider", async () => {
+  const origPath = join(tempDir, "host-orig.png");
+  const freeOutPath = join(tempDir, "host-free-restored.png");
+  await writeFile(origPath, makeMinimalPng(1024, 768));
+  await writeFile(freeOutPath, makeMinimalPng(1536, 1152));
+
+  const server = new ThupMcpServer({ apiKey: "" });
+  const res = await server.handleRequest({
+    id: 30,
+    method: "tools/call",
+    params: {
+      name: "thup_create_compare_preview",
+      arguments: {
+        originalPath: origPath,
+        restoredPath: freeOutPath,
+        label: "Antigravity Built-in Free Restore",
+      },
+    },
+  });
+  const result = res?.result as {
+    isError?: boolean;
+    structuredContent: {
+      state: string;
+      compareHtmlPath: string;
+      originalDimensions: string;
+      dimensions: string;
+    };
+  };
+  expect(result.isError).toBeUndefined();
+  expect(result.structuredContent.state).toBe("completed");
+  expect(result.structuredContent.originalDimensions).toBe("1024x768");
+  expect(result.structuredContent.dimensions).toBe("1536x1152");
+
+  const html = await readFile(result.structuredContent.compareHtmlPath, "utf8");
+  expect(html).toContain("Antigravity Built-in Free Restore");
+  expect(html).toContain("./host-orig.png");
+  expect(html).toContain("./host-free-restored.png");
+
+  // Authorized for app-only MCP App inline viewer
+  const appImg = await server.handleRequest({
+    id: 31,
+    method: "tools/call",
+    params: {
+      name: "thup_app_load_compare_images",
+      arguments: { originalPath: origPath, restoredPath: freeOutPath },
+    },
+  });
+  const loaded = (
+    appImg?.result as { structuredContent: { originalDataUrl: string; restoredDataUrl: string } }
+  ).structuredContent;
+  expect(loaded.originalDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+  expect(loaded.restoredDataUrl.startsWith("data:image/png;base64,")).toBe(true);
 });
