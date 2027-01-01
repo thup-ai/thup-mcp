@@ -1,7 +1,7 @@
 {
   "name": "thup-ai",
   "displayName": "THUP.AI Photo Restoration",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Restore archival and damaged photos to 2K/4K with THUP PureFrame & 2D FFT descreening via MCP, plus free offline photo inspection.",
   "homepage": "https://thup.ai",
   "repository": "https://github.com/thup-ai/thup-mcp",

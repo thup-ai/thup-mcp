@@ -1,6 +1,6 @@
 {
   "name": "@thup-ai/mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "All-in-one Photo Restoration MCP server, Agent Skill & zero-dependency TypeScript imaging engines (4K Spot Heal, sub-pixel Before/After Alignment, 128 MB Edge GenAI Image I/O) for AGY, Claude Code, Cursor, Codex & DSH.",
   "type": "module",
   "bin": {

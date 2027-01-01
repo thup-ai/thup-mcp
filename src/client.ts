@@ -3,13 +3,22 @@ import { basename, dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
 import {
+  authorizeDeviceInBrowser,
+  clearStoredCredentials,
+  DEFAULT_WEB_ORIGIN,
+  readStoredCredentials,
+  resolveCredentialsPath,
+  ThupAuthError,
+  type StoredDeviceCredentials,
+} from "./auth.js";
+import {
   inspectImageBytes,
   QUICK_RESTORE_MAX_UPLOAD_BYTES,
 } from "./image-header.js";
 
 export const DEFAULT_API_ORIGIN = "https://api.thup.ai";
 export const PRICING_URL = "https://thup.ai/en/pricing";
-export const SETTINGS_URL = "https://thup.ai/en/dashboard/settings";
+export const SETTINGS_URL = "https://thup.ai/en/dashboard/settings#settings-api-key";
 
 export const QUICK_OPERATIONS = [
   "denoise",
@@ -30,8 +39,21 @@ export type ColorizeStyle = "natural" | "warm_vintage" | "soft_pastel";
 export type MonochromeTone = "clean_bw" | "warm_sepia";
 
 export interface ThupClientConfig {
+  /** Optional legacy override; normal users authenticate automatically via browser single-device sign-in. */
   apiKey?: string;
   apiOrigin?: string;
+  webOrigin?: string;
+  credentialsPath?: string;
+  /** Automatically open thup.ai in the browser when cloud 2K/4K tools are called without saved device credentials (default: true). */
+  autoAuthorize?: boolean;
+  authTimeoutMs?: number;
+  openBrowser?: (url: string) => boolean | Promise<boolean>;
+  onAuthorizeUrl?: (info: {
+    authorizeUrl: string;
+    verifyCode: string;
+    deviceName: string;
+    callbackPort: number;
+  }) => void;
   fetchImpl?: typeof fetch;
 }
 
@@ -75,7 +97,15 @@ export function unitsToCredits(units: number): number {
 
 export class ThupQuickRestoreClient {
   private readonly apiOrigin: string;
-  private readonly apiKey: string | undefined;
+  private readonly webOrigin: string;
+  private readonly explicitApiKey: string | undefined;
+  private readonly credentialsPath: string | undefined;
+  private readonly autoAuthorize: boolean;
+  private readonly authTimeoutMs: number | undefined;
+  private readonly openBrowser:
+    | ((url: string) => boolean | Promise<boolean>)
+    | undefined;
+  private readonly onAuthorizeUrl: ThupClientConfig["onAuthorizeUrl"];
   private readonly fetchImpl: typeof fetch;
 
   constructor(config: ThupClientConfig = {}) {
@@ -84,38 +114,190 @@ export class ThupQuickRestoreClient {
       process.env.THUP_API_ORIGIN ??
       DEFAULT_API_ORIGIN
     ).replace(/\/+$/, "");
-    this.apiKey = (config.apiKey ?? process.env.THUP_API_KEY)?.trim() || undefined;
+    this.webOrigin = (
+      config.webOrigin ??
+      process.env.THUP_WEB_ORIGIN ??
+      DEFAULT_WEB_ORIGIN
+    ).replace(/\/+$/, "");
+    this.explicitApiKey =
+      (config.apiKey ?? process.env.THUP_API_KEY)?.trim() || undefined;
+    this.credentialsPath = config.credentialsPath;
+    this.autoAuthorize = config.autoAuthorize ?? true;
+    this.authTimeoutMs = config.authTimeoutMs;
+    this.openBrowser = config.openBrowser;
+    this.onAuthorizeUrl = config.onAuthorizeUrl;
     this.fetchImpl = config.fetchImpl ?? fetch;
   }
 
-  private requireKey(): string {
-    if (!this.apiKey) {
+  private async runInteractiveAuthorize(
+    deviceName?: string,
+  ): Promise<StoredDeviceCredentials> {
+    try {
+      return await authorizeDeviceInBrowser({
+        apiOrigin: this.apiOrigin,
+        webOrigin: this.webOrigin,
+        credentialsPath: this.credentialsPath,
+        deviceName,
+        timeoutMs: this.authTimeoutMs,
+        fetchImpl: this.fetchImpl,
+        openBrowser: this.openBrowser,
+        onAuthorizeUrl: this.onAuthorizeUrl,
+      });
+    } catch (err) {
+      if (err instanceof ThupAuthError) {
+        throw new ThupApiError(err.code, err.status, err.message, {
+          settingsUrl: SETTINGS_URL,
+          ...(err.extra ?? {}),
+        });
+      }
+      throw err;
+    }
+  }
+
+  private async resolveAuthToken(options?: {
+    allowAutoAuthorize?: boolean;
+  }): Promise<{ token: string; source: "env" | "device" }> {
+    if (this.explicitApiKey) {
+      if (!this.explicitApiKey.startsWith("thup_sk_")) {
+        throw new ThupApiError(
+          "INVALID_AUTH_TOKEN",
+          401,
+          `Invalid THUP credential format. Remove THUP_API_KEY and use automatic browser authorization instead.`,
+          { settingsUrl: SETTINGS_URL },
+        );
+      }
+      return { token: this.explicitApiKey, source: "env" };
+    }
+
+    const stored = await readStoredCredentials(
+      this.apiOrigin,
+      this.credentialsPath,
+    );
+    if (stored) {
+      return { token: stored.accessToken, source: "device" };
+    }
+
+    const shouldAuto = options?.allowAutoAuthorize ?? this.autoAuthorize;
+    if (shouldAuto) {
+      const creds = await this.runInteractiveAuthorize();
+      return { token: creds.accessToken, source: "device" };
+    }
+
+    throw new ThupApiError(
+      "AUTH_REQUIRED",
+      401,
+      `This computer is not authorized with THUP.AI yet. Call thup_connect_account (or run "npx -y @thup-ai/mcp login") to open thup.ai in your browser and authorize this single device.`,
+      { settingsUrl: SETTINGS_URL },
+    );
+  }
+
+  async getConnectionStatus() {
+    if (this.explicitApiKey) {
+      return {
+        connected: true,
+        source: "env" as const,
+        deviceName: "Environment variable override",
+        credentialsPath: null,
+        settingsUrl: SETTINGS_URL,
+      };
+    }
+    const stored = await readStoredCredentials(
+      this.apiOrigin,
+      this.credentialsPath,
+    );
+    if (!stored) {
+      return {
+        connected: false,
+        source: "none" as const,
+        deviceName: null,
+        createdAt: null,
+        credentialsPath: resolveCredentialsPath(this.credentialsPath),
+        settingsUrl: SETTINGS_URL,
+      };
+    }
+    return {
+      connected: true,
+      source: "device" as const,
+      deviceName: stored.deviceName,
+      createdAt: stored.createdAt,
+      credentialsPath: resolveCredentialsPath(this.credentialsPath),
+      settingsUrl: SETTINGS_URL,
+    };
+  }
+
+  async connectDevice(options?: {
+    forceReauthorize?: boolean;
+    deviceName?: string;
+  }) {
+    if (!options?.forceReauthorize) {
+      const stored = await readStoredCredentials(
+        this.apiOrigin,
+        this.credentialsPath,
+      );
+      if (stored) {
+        return {
+          status: "already_connected" as const,
+          deviceName: stored.deviceName,
+          createdAt: stored.createdAt,
+          settingsUrl: SETTINGS_URL,
+          note: "This computer is already authorized. Pass forceReauthorize=true to authorize again (replaces any previous device).",
+        };
+      }
+    }
+    const creds = await this.runInteractiveAuthorize(options?.deviceName);
+    return {
+      status: "connected" as const,
+      deviceName: creds.deviceName,
+      createdAt: creds.createdAt,
+      settingsUrl: SETTINGS_URL,
+      note: "Single-device authorization succeeded. You can disconnect this computer anytime in THUP.AI Settings.",
+    };
+  }
+
+  async disconnectDevice() {
+    const removed = await clearStoredCredentials(this.credentialsPath);
+    return {
+      disconnectedLocally: removed,
+      settingsUrl: SETTINGS_URL,
+      note: removed
+        ? "Removed saved local authorization from this computer. You can also revoke active device access anytime in THUP.AI Settings."
+        : "No saved local authorization file was found on this computer.",
+    };
+  }
+
+  private async fetchWithAutoAuth(
+    url: string,
+    makeInit: (token: string) => RequestInit,
+  ): Promise<Response> {
+    const resolved = await this.resolveAuthToken();
+    const res = await this.fetchImpl(url, makeInit(resolved.token));
+    if (res.status === 401 && resolved.source === "device") {
+      // Device was disconnected in Settings or superseded by another computer:
+      // wipe stale local token immediately, then re-authorize automatically if enabled.
+      await clearStoredCredentials(this.credentialsPath);
+      if (this.autoAuthorize) {
+        const fresh = await this.runInteractiveAuthorize();
+        return this.fetchImpl(url, makeInit(fresh.accessToken));
+      }
       throw new ThupApiError(
-        "MISSING_API_KEY",
+        "DEVICE_DISCONNECTED",
         401,
-        `THUP_API_KEY is not set. Create a personal API key at ${SETTINGS_URL} (Settings -> API key) and set THUP_API_KEY in your MCP configuration.`,
+        `This device's THUP.AI authorization is no longer active (disconnected in Settings or replaced by another computer). Call thup_connect_account to authorize this computer again.`,
         { settingsUrl: SETTINGS_URL },
       );
     }
-    if (!this.apiKey.startsWith("thup_sk_")) {
-      throw new ThupApiError(
-        "INVALID_API_KEY_FORMAT",
-        401,
-        `THUP_API_KEY must start with "thup_sk_". Generate a valid key at ${SETTINGS_URL}.`,
-        { settingsUrl: SETTINGS_URL },
-      );
-    }
-    return this.apiKey;
+    return res;
   }
 
   private async requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const key = this.requireKey();
-    const headers = new Headers(init.headers);
-    headers.set("Authorization", `Bearer ${key}`);
-    const res = await this.fetchImpl(`${this.apiOrigin}/v1/restoration${path}`, {
-      ...init,
-      headers,
-    });
+    const res = await this.fetchWithAutoAuth(
+      `${this.apiOrigin}/v1/restoration${path}`,
+      (token) => {
+        const headers = new Headers(init.headers);
+        headers.set("Authorization", `Bearer ${token}`);
+        return { ...init, headers };
+      },
+    );
     const text = await res.text();
     let body: Record<string, unknown> = {};
     try {
@@ -126,7 +308,11 @@ export class ThupQuickRestoreClient {
     if (!res.ok) {
       const code =
         typeof body.error === "string" ? body.error : `HTTP_${res.status}`;
-      if (code === "INSUFFICIENT_PURCHASED_CREDITS" || code === "INSUFFICIENT_CREDITS") {
+      if (
+        code === "INSUFFICIENT_PURCHASED_CREDITS" ||
+        code === "INSUFFICIENT_CREDITS" ||
+        code === "API_KEY_PURCHASED_CREDITS_REQUIRED"
+      ) {
         throw new ThupApiError(
           "OUT_OF_CREDITS",
           res.status,
@@ -176,28 +362,39 @@ export class ThupQuickRestoreClient {
     const info = inspectImageBytes(bytes);
 
     // 1. Upload original bytes directly to THUP.AI R2 worker (zero Base64 in LLM context)
-    const key = this.requireKey();
-    const uploadRes = await this.fetchImpl(
+    const uploadRes = await this.fetchWithAutoAuth(
       `${this.apiOrigin}/v1/restoration/uploads`,
-      {
+      (token) => ({
         method: "POST",
         headers: {
-          Authorization: `Bearer ${key}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": info.mime,
           "X-File-Name": encodeURIComponent(basename(filePath)),
         },
         body: bytes,
-      },
+      }),
     );
     const uploadJson = (await uploadRes.json().catch(() => ({}))) as {
       id?: string;
       error?: string;
     };
     if (!uploadRes.ok || !uploadJson.id) {
+      const errCode = uploadJson.error ?? `HTTP_${uploadRes.status}`;
+      if (
+        errCode === "INSUFFICIENT_PURCHASED_CREDITS" ||
+        errCode === "INSUFFICIENT_CREDITS"
+      ) {
+        throw new ThupApiError(
+          "OUT_OF_CREDITS",
+          uploadRes.status,
+          `Not enough purchased THUP.AI credits for this restoration. Top up non-expiring credit packs at ${PRICING_URL}.`,
+          { pricingUrl: PRICING_URL },
+        );
+      }
       throw new ThupApiError(
-        uploadJson.error ?? `HTTP_${uploadRes.status}`,
+        errCode,
         uploadRes.status,
-        `Photo upload failed (${uploadJson.error ?? uploadRes.status}).`,
+        `Photo upload failed (${errCode}).`,
       );
     }
 
@@ -342,13 +539,12 @@ export class ThupQuickRestoreClient {
       };
     }
 
-    const key = this.requireKey();
-    const dlRes = await this.fetchImpl(
+    const dlRes = await this.fetchWithAutoAuth(
       `${this.apiOrigin}/v1/restoration/tasks/${encodeURIComponent(run.generationTaskId)}/result`,
-      {
+      (token) => ({
         method: "GET",
-        headers: { Authorization: `Bearer ${key}` },
-      },
+        headers: { Authorization: `Bearer ${token}` },
+      }),
     );
     if (!dlRes.ok) {
       throw new ThupApiError(

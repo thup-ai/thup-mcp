@@ -10,8 +10,8 @@
 
 **Turn Antigravity (AGY), Claude Code, Cursor, Codex, DeepSeek Harness (DSH), or any MCP client into an interactive photo restoration assistant — featuring 100% Free Host-Native Mode, adaptive 1–3 round clickable Q&A, an interactive Before/After slider, and three MIT-licensed zero-dependency TypeScript imaging engines.**
 
-- **100% Free Host-Native Mode (`$0`, no account, no API key)**: Inspect photos offline, choose restoration options in native popups, restore directly using your own host's built-in image quota (**Antigravity built-in Nano Banana** or **GPT built-in image editing**), and inspect the result with our interactive Before/After drag slider.
-- **Optional Cloud 2K/4K Mode (THUP PureFrame + 2D FFT)**: Built-in host tools typically cap around ~1K–2K, amplify coarse film grain into **worm/maze artifacts**, and drift on framing. When you need true 4K archival detail, deterministic anti-worm grain suppression (**THUP PureFrame**), silk-paper 2D FFT descreening, or pixel-locked framing, optionally connect a [THUP.AI](https://thup.ai) API key (pay-per-use credits, explicit cost confirmation before every run).
+- **100% Free Host-Native Mode (`$0`, no account, no login)**: Inspect photos offline, choose restoration options in native popups, restore directly using your own host's built-in image quota (**Antigravity built-in Nano Banana** or **GPT built-in image editing**), and inspect the result with our interactive Before/After drag slider.
+- **Optional Cloud 2K/4K Mode (Zero-Key Single-Device Browser Sign-In)**: Built-in host tools typically cap around ~1K–2K, amplify coarse film grain into **worm/maze artifacts**, and drift on framing. When you need true 4K archival detail, deterministic anti-worm grain suppression (**THUP PureFrame**), silk-paper 2D FFT descreening, or pixel-locked framing, your first cloud restore automatically opens [THUP.AI](https://thup.ai) in your browser for one-click single-device authorization (pay-per-use credits, explicit cost confirmation before every run, disconnectable anytime in Settings).
 
 <p align="left">
   <img src="./docs/media/icons/agy.svg" alt="Antigravity (AGY)" height="30" />
@@ -22,7 +22,7 @@
   <img src="./docs/media/icons/mcp.svg" alt="MCP Standard" height="30" />
 </p>
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [Web Workbench](https://thup.ai) · [4K Gallery](https://thup.ai/en/gallery) · [Engineering Notes](https://github.com/thup-ai/imaging-engineering) · [Optional API Key](https://thup.ai/en/dashboard/settings) · [llms.txt](https://thup.ai/llms.txt)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [Web Workbench](https://thup.ai) · [4K Gallery](https://thup.ai/en/gallery) · [Engineering Notes](https://github.com/thup-ai/imaging-engineering) · [Manage Authorized Device](https://thup.ai/en/dashboard/settings#settings-api-key) · [llms.txt](https://thup.ai/llms.txt)
 
 ![Interactive Agent CLI Demo — Client-LLM Multi-Choice Popup, Exact Quote, Inline Harbor Family Before/After Slider](./docs/media/demo-mcp-workflow.webp)
 
@@ -38,7 +38,7 @@ Same 1950 grainy silver-halide scan (`2048×1959`, CC0) and identical prompt tes
 | :--- | :--- | :--- | :--- |
 | **Free Host-Native Mode** *(AGY Nano Banana / GPT built-in)* | **Free (`$0`)** — uses your own host quota, no THUP.AI account | Typically ~`1K–2K` (host cap); great for clean everyday photos | Full interactive Q&A + Before/After slider (`thup_create_compare_preview`). On grainy scans without pre-filtering, direct Nano Banana amplifies **coarse sandpaper / worm artifacts (`L20 = 34.6`)**. |
 | **Direct GPT Image 2** *(general editor)* | Your own GPT quota | `2944×2816` (~`8.3 MP`) · **Visible framing/zoom drift** | Cleans noise, but invents pink/red dress trim, **shifts subject position & hand pose**, and **alters the newborn's facial likeness**. |
-| **Optional THUP.AI 4K Mode** | Optional `THUP_API_KEY` (`2 cr` 2K / `4 cr` 4K, auto-refund on fail) | **True 4K (`4148×3968`, `16.5 MP`)** · **`0.0 px` framing drift** | **THUP PureFrame 4.2 MP** cuts flat-zone worm noise by **`-56.9%` (`L20 = 14.9`)** while keeping faces, lace, and pixel alignment locked. |
+| **Optional THUP.AI 4K Mode** | One-click browser sign-in (`2 cr` 2K / `4 cr` 4K, auto-refund on fail) | **True 4K (`4148×3968`, `16.5 MP`)** · **`0.0 px` framing drift** | **THUP PureFrame 4.2 MP** cuts flat-zone worm noise by **`-56.9%` (`L20 = 14.9`)** while keeping faces, lace, and pixel alignment locked. |
 
 ### 1:1 Native Detail Output Proof *(Mid-20th c. Harbor Family Portrait)*
 
@@ -101,13 +101,15 @@ When archival silver-halide scans or high-ISO photos enter 4K/8K generative rest
 
 ---
 
-## Quick Start (30 Seconds — Works Without an API Key!)
+## Quick Start (30 Seconds — Zero API Keys!)
 
-You can install and run **Free Host-Native Mode** (`thup_inspect_photo` + Q&A + host built-in image editing + `thup_create_compare_preview`) immediately **without** setting `THUP_API_KEY`. Add `THUP_API_KEY` (from [thup.ai/en/dashboard/settings](https://thup.ai/en/dashboard/settings)) only when you want optional 2K/4K cloud restoration.
+Install once with **zero environment variables or API keys**:
+- **Free Host-Native Mode** (`thup_inspect_photo` + Q&A + host built-in image editing + `thup_create_compare_preview`) works immediately offline without logging in.
+- **Optional 2K/4K Cloud Mode**: The first time you run a cloud 2K/4K restore (or run `npx -y @thup-ai/mcp login`), your browser automatically opens `thup.ai` for **one-click single-device PKCE authorization** (strictly 1 active computer per account; all AI tools on that computer share it; disconnect anytime at [thup.ai/en/dashboard/settings](https://thup.ai/en/dashboard/settings#settings-api-key)).
 
 ### Antigravity (`agy`) — Native Plugin + Built-in Free Image Generation
 This repo ships native Antigravity plugin files at root (`plugin.json`, `mcp_config.json`, `skills/thup-restore/SKILL.md`).
-Add to `~/.gemini/config/mcp_config.json` (omit `env` for Free Mode only, or add `THUP_API_KEY` for 2K/4K cloud mode):
+Add to `~/.gemini/config/mcp_config.json`:
 ```json
 {
   "mcpServers": {
@@ -125,7 +127,7 @@ Or install under `.agents/plugins/thup-ai/` so `ask_question` popups, Antigravit
 /plugin marketplace add thup-ai/thup-mcp
 /plugin install thup-restore@thup-ai
 ```
-Or add MCP directly (pass `-e THUP_API_KEY=thup_sk_...` when using optional 2K/4K cloud mode):
+Or add MCP directly:
 ```bash
 claude mcp add --scope user thup-ai -- npx -y @thup-ai/mcp
 ```
@@ -161,13 +163,15 @@ Merge [`dsh/cordis.patch.yml`](./dsh/cordis.patch.yml) into `~/.dsh/profiles/<pr
         args:
           - '-y'
           - '@thup-ai/mcp'
-        env:
-          THUP_API_KEY: !!js 'process.env.THUP_API_KEY'
 ```
 
-### Agent Skill Only (`skills.sh`) & Config Generator
+### CLI Auth & Config Generator
 ```bash
 npx skills add thup-ai/thup-mcp --skill thup-restore
+
+npx -y @thup-ai/mcp login           # Optional: authorize this computer right away
+npx -y @thup-ai/mcp status          # Show local authorization status
+npx -y @thup-ai/mcp logout          # Clear saved local authorization
 
 npx -y @thup-ai/mcp config agy      # Antigravity JSON
 npx -y @thup-ai/mcp config dsh      # DeepSeek Harness Cordis YAML
@@ -184,10 +188,12 @@ npx -y @thup-ai/mcp config codex    # Codex CLI
 | :--- | :---: | :--- |
 | `thup_inspect_photo` | **None (Free / Offline)** | Parse local JPEG/PNG/WebP headers, check size limits, recommend settings, and return the local 1–3 round `clientGuidedInterview` Q&A blueprint. |
 | `thup_create_compare_preview` | **None (Free / Offline)** | Generate a standalone `*-compare.html` drag slider and render the inline MCP App Before/After slider (`ui://thup-ai/compare-preview.html`) for any original + restored photo pair (including Free Host-Native Mode outputs). |
-| `thup_account_balance` | Optional `THUP_API_KEY` | Return available purchased THUP.AI credits and 2K (`2 cr`) / 4K (`4 cr`) rates. |
-| `thup_quote_restore` | Optional `THUP_API_KEY` | Stream raw local bytes directly to `api.thup.ai` (zero Base64 in LLM context) and return exact credit quote + signed `quoteToken` (read-only, no charge). |
-| `thup_start_restore` | Optional `THUP_API_KEY` | Deduct quoted credits and start 2K/4K cloud restoration (refuses unless `userConfirmedCost: true`; auto-refunds on failure). |
-| `thup_get_restore_result` | Optional `THUP_API_KEY` | Poll status (`>= 5s`), save finished 2K/4K image to disk, write `*-compare.html`, and open the inline MCP App Before/After slider. |
+| `thup_connect_account` | **Browser sign-in (1 device)** | Open `thup.ai` in your browser to authorize this single computer (replaces any previous computer immediately). |
+| `thup_disconnect_account` | **Local** | Remove saved local authorization from this computer. |
+| `thup_account_balance` | Auto browser sign-in | Return available purchased THUP.AI credits and 2K (`2 cr`) / 4K (`4 cr`) rates. |
+| `thup_quote_restore` | Auto browser sign-in | Stream raw local bytes directly to `api.thup.ai` (zero Base64 in LLM context) and return exact credit quote + signed `quoteToken` (read-only, no charge). |
+| `thup_start_restore` | Auto browser sign-in | Deduct quoted credits and start 2K/4K cloud restoration (refuses unless `userConfirmedCost: true`; auto-refunds on failure). |
+| `thup_get_restore_result` | Auto browser sign-in | Poll status (`>= 5s`), save finished 2K/4K image to disk, write `*-compare.html`, and open the inline MCP App Before/After slider. |
 
 ---
 

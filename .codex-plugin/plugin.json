@@ -1,6 +1,6 @@
 {
   "name": "thup-restore",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "THUP.AI Quick Restore MCP server and Agent Skill for 2K/4K archival photo restoration.",
   "skills": ["./skills/thup-restore"],
   "mcpServers": {

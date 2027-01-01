@@ -1,7 +1,7 @@
 import { type ThupClientConfig } from "./client.js";
 export declare const MCP_PROTOCOL_VERSION = "2024-11-05";
 export declare const SERVER_NAME = "@thup-ai/mcp";
-export declare const SERVER_VERSION = "1.0.0";
+export declare const SERVER_VERSION = "1.1.0";
 export type SupportedHostClient = "agy" | "claude" | "cursor" | "codex" | "dsh";
 /**
  * Scheme B (zero server LLM cost): local 1-3 round adaptive Q&A blueprint.
@@ -61,7 +61,7 @@ export declare function buildClientGuidedInterview(longEdge: number): {
     freeHostModeGuidance: string;
     finalConfirmationGate: string;
 };
-/** Generate ready-to-paste client configuration snippets for supported AI coding agents. */
+/** Generate ready-to-paste zero-key client configuration snippets for supported AI coding agents. */
 export declare function formatClientConfig(target?: string): string;
 export interface JsonRpcRequest {
     jsonrpc?: string;
@@ -126,8 +126,29 @@ export declare const TOOL_DEFINITIONS: readonly [{
         readonly "ui/resourceUri": "ui://thup-ai/compare-preview.html";
     };
 }, {
+    readonly name: "thup_connect_account";
+    readonly description: "Authorize this single computer with your THUP.AI account via your browser (zero API key config; strictly 1 active device per account; authorizing a new computer immediately disconnects the previous one). Cloud 2K/4K tools also trigger this automatically on first use.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly forceReauthorize: {
+                readonly type: "boolean";
+                readonly description: "Set true to open thup.ai and re-authorize this computer even if a local authorization already exists.";
+            };
+        };
+        readonly additionalProperties: false;
+    };
+}, {
+    readonly name: "thup_disconnect_account";
+    readonly description: "Remove saved local THUP.AI authorization from this computer (you can also disconnect remotely anytime in THUP.AI Settings).";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {};
+        readonly additionalProperties: false;
+    };
+}, {
     readonly name: "thup_account_balance";
-    readonly description: "Check available purchased THUP.AI credits and 2K/4K Quick Restore pricing. Requires THUP_API_KEY.";
+    readonly description: "Check available purchased THUP.AI credits and 2K/4K Quick Restore pricing. Automatically opens thup.ai in your browser to authorize this single device on first use.";
     readonly inputSchema: {
         readonly type: "object";
         readonly properties: {};
@@ -135,7 +156,7 @@ export declare const TOOL_DEFINITIONS: readonly [{
     };
 }, {
     readonly name: "thup_quote_restore";
-    readonly description: "Upload a local photo directly to THUP.AI and generate a read-only signed Quick Restore quote (NO credits are charged). Always show the returned creditCost to the user before calling thup_start_restore.";
+    readonly description: "Upload a local photo directly to THUP.AI and generate a read-only signed Quick Restore quote (NO credits are charged). Automatically opens thup.ai in your browser to authorize this single device if not yet connected. Always show the returned creditCost to the user before calling thup_start_restore.";
     readonly inputSchema: {
         readonly type: "object";
         readonly properties: {

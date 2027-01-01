@@ -3,10 +3,7 @@
     "thup-ai": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@thup-ai/mcp"],
-      "env": {
-        "THUP_API_KEY": "${env:THUP_API_KEY}"
-      }
+      "args": ["-y", "@thup-ai/mcp"]
     }
   }
 }

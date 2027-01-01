@@ -28,7 +28,7 @@ import {
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 export const SERVER_NAME = "@thup-ai/mcp";
-export const SERVER_VERSION = "1.0.0";
+export const SERVER_VERSION = "1.1.0";
 
 export type SupportedHostClient = "agy" | "claude" | "cursor" | "codex" | "dsh";
 
@@ -203,13 +203,13 @@ export function buildClientGuidedInterview(longEdge: number) {
       },
     ],
     freeHostModeGuidance:
-      "If the user picks 'host_free' (or has no THUP_API_KEY), summarize their chosen Q&A answers into a concise plain-English restoration brief, invoke your host's built-in image editor/generator (e.g., Antigravity image-generator or GPT built-in image editing) using the user's own host quota ($0 THUP.AI cost), save the output image, and call thup_create_compare_preview(originalPath, restoredPath) so the user still gets the interactive Before/After slider.",
+      "If the user picks 'host_free' (or prefers not to sign in to THUP.AI), summarize their chosen Q&A answers into a concise plain-English restoration brief, invoke your host's built-in image editor/generator (e.g., Antigravity image-generator or GPT built-in image editing) using the user's own host quota ($0 THUP.AI cost), save the output image, and call thup_create_compare_preview(originalPath, restoredPath) so the user still gets the interactive Before/After slider.",
     finalConfirmationGate:
       "If using THUP.AI 2K/4K cloud mode, call thup_quote_restore first, display the exact creditCost and outputDimensions in a confirmation prompt (Confirm & Restore vs Cancel), and ONLY call thup_start_restore with userConfirmedCost=true after explicit user confirmation.",
   };
 }
 
-/** Generate ready-to-paste client configuration snippets for supported AI coding agents. */
+/** Generate ready-to-paste zero-key client configuration snippets for supported AI coding agents. */
 export function formatClientConfig(target?: string): string {
   const normalized = (target ?? "").trim().toLowerCase();
   switch (normalized) {
@@ -218,7 +218,7 @@ export function formatClientConfig(target?: string): string {
     case "deepseek-harness":
       return [
         "# Add to ~/.dsh/profiles/<profile>/cordis.patch.yml",
-        "# Export THUP_API_KEY=thup_sk_YOUR_API_KEY in your shell before starting dsh.",
+        "# No API key needed — first cloud 2K/4K restore opens thup.ai to authorize this single device.",
         "- insert:",
         "    - id: mcp-thup-ai",
         "      name: '@deepseek-ai/dsh-mcp-client'",
@@ -229,16 +229,14 @@ export function formatClientConfig(target?: string): string {
         "        args:",
         "          - '-y'",
         "          - '@thup-ai/mcp'",
-        "        env:",
-        "          THUP_API_KEY: !!js 'process.env.THUP_API_KEY'",
       ].join("\n");
 
     case "claude":
     case "claude-code":
-      return "claude mcp add --scope user thup-ai -e THUP_API_KEY=thup_sk_YOUR_API_KEY -- npx -y @thup-ai/mcp";
+      return "claude mcp add --scope user thup-ai -- npx -y @thup-ai/mcp";
 
     case "codex":
-      return "codex mcp add thup-ai --env THUP_API_KEY=thup_sk_YOUR_API_KEY -- npx -y @thup-ai/mcp";
+      return "codex mcp add thup-ai -- npx -y @thup-ai/mcp";
 
     case "cursor":
       return JSON.stringify(
@@ -248,9 +246,6 @@ export function formatClientConfig(target?: string): string {
               type: "stdio",
               command: "npx",
               args: ["-y", "@thup-ai/mcp"],
-              env: {
-                THUP_API_KEY: "thup_sk_YOUR_API_KEY",
-              },
             },
           },
         },
@@ -267,9 +262,6 @@ export function formatClientConfig(target?: string): string {
             "thup-ai": {
               command: "npx",
               args: ["-y", "@thup-ai/mcp"],
-              env: {
-                THUP_API_KEY: "thup_sk_YOUR_API_KEY",
-              },
             },
           },
         },
@@ -345,9 +337,35 @@ export const TOOL_DEFINITIONS = [
     },
   },
   {
+    name: "thup_connect_account",
+    description:
+      "Authorize this single computer with your THUP.AI account via your browser (zero API key config; strictly 1 active device per account; authorizing a new computer immediately disconnects the previous one). Cloud 2K/4K tools also trigger this automatically on first use.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        forceReauthorize: {
+          type: "boolean",
+          description:
+            "Set true to open thup.ai and re-authorize this computer even if a local authorization already exists.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "thup_disconnect_account",
+    description:
+      "Remove saved local THUP.AI authorization from this computer (you can also disconnect remotely anytime in THUP.AI Settings).",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
     name: "thup_account_balance",
     description:
-      "Check available purchased THUP.AI credits and 2K/4K Quick Restore pricing. Requires THUP_API_KEY.",
+      "Check available purchased THUP.AI credits and 2K/4K Quick Restore pricing. Automatically opens thup.ai in your browser to authorize this single device on first use.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -357,7 +375,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "thup_quote_restore",
     description:
-      "Upload a local photo directly to THUP.AI and generate a read-only signed Quick Restore quote (NO credits are charged). Always show the returned creditCost to the user before calling thup_start_restore.",
+      "Upload a local photo directly to THUP.AI and generate a read-only signed Quick Restore quote (NO credits are charged). Automatically opens thup.ai in your browser to authorize this single device if not yet connected. Always show the returned creditCost to the user before calling thup_start_restore.",
     inputSchema: {
       type: "object",
       properties: {
@@ -677,7 +695,7 @@ export class ThupMcpServer {
           },
           clientGuidedInterview: buildClientGuidedInterview(longEdge),
           hostedRestoreDocs: {
-            apiKeySettings: SETTINGS_URL,
+            authorizedDeviceSettings: SETTINGS_URL,
             pricing: PRICING_URL,
           },
         };
@@ -730,6 +748,14 @@ export class ThupMcpServer {
           compareHtmlPath: customHtml,
         };
       }
+
+      case "thup_connect_account":
+        return this.client.connectDevice({
+          forceReauthorize: args.forceReauthorize === true,
+        });
+
+      case "thup_disconnect_account":
+        return this.client.disconnectDevice();
 
       case "thup_account_balance":
         return this.client.getAccountBalance();

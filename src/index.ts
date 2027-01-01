@@ -1,4 +1,20 @@
 export {
+  authorizeDeviceInBrowser,
+  buildDefaultDeviceName,
+  clearStoredCredentials,
+  createPkceChallenge,
+  DEFAULT_AUTH_TIMEOUT_MS,
+  DEFAULT_WEB_ORIGIN,
+  generateVerifyCode,
+  openUrlInDefaultBrowser,
+  readStoredCredentials,
+  resolveCredentialsPath,
+  ThupAuthError,
+  writeStoredCredentials,
+  type BrowserAuthOptions,
+  type StoredDeviceCredentials,
+} from "./auth.js";
+export {
   DEFAULT_API_ORIGIN,
   PRICING_URL,
   QUICK_OPERATIONS,

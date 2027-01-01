@@ -10,8 +10,8 @@
 
 **让 Antigravity（AGY）、Claude Code、Cursor、Codex、DeepSeek Harness（DSH）或任意 MCP 客户端开箱即用地拥有老照片诊断、1–3 轮可点选方案问答与前后滑动对比能力，同时内置 3 套 MIT 开源零依赖 TypeScript 影像引擎。**
 
-- **完全免费 · 宿主内置模式（`$0`，无需注册、无需 API 密钥）**：本地检图 + 原生弹窗选好修复需求后，直接调用你自己的宿主内置生图额度（如 **Antigravity 内置 Nano Banana** 或 **GPT 内置图像编辑**）免费完成修复，并照样自动生成本地/内嵌滑动对比预览。
-- **可选 2K/4K 云端管线（THUP PureFrame + 2D FFT）**：宿主自带生图通常限制在 ~1K–2K，遇到重颗粒老胶片极易产生**满屏「蠕虫纹 / 迷宫纹」**或画面位移变脸。遇到粗颗粒老胶片、压纹网点相纸或需要真 4K 装裱打印与零偏移还原时，再按需配置 [THUP.AI](https://thup.ai) 个人 API 密钥调用站内 2K/4K 线路（先报价确认再扣费）。
+- **完全免费 · 宿主内置模式（`$0`，无需注册、无需登录）**：本地检图 + 原生弹窗选好修复需求后，直接调用你自己的宿主内置生图额度（如 **Antigravity 内置 Nano Banana** 或 **GPT 内置图像编辑**）免费完成修复，并照样自动生成本地/内嵌滑动对比预览。
+- **可选 2K/4K 云端管线（零密钥 · 一键跳转官网单设备授权）**：宿主自带生图通常限制在 ~1K–2K，遇到重颗粒老胶片极易产生**满屏「蠕虫纹 / 迷宫纹」**或画面位移变脸。需要真 4K 装裱打印、THUP PureFrame 去蠕虫纹或 2D FFT 去网点时，首次调用会自动打开 [THUP.AI](https://thup.ai) 官网完成单设备一键确认授权（全账号仅限 1 台设备，先报价确认再扣费，后台可随时 0 秒断开）。
 
 <p align="left">
   <img src="./docs/media/icons/agy.svg" alt="Antigravity (AGY)" height="30" />
@@ -22,7 +22,7 @@
   <img src="./docs/media/icons/mcp.svg" alt="MCP Standard" height="30" />
 </p>
 
-[English](./README.md) · [简体中文](./README.zh-CN.md) · [在线工作台](https://thup.ai/zh) · [4K 修复案例馆](https://thup.ai/zh/gallery) · [工程技术笔记](https://github.com/thup-ai/imaging-engineering/blob/main/README.zh-CN.md) · [可选 API 密钥](https://thup.ai/zh/dashboard/settings) · [llms.txt](https://thup.ai/llms.txt)
+[English](./README.md) · [简体中文](./README.zh-CN.md) · [在线工作台](https://thup.ai/zh) · [4K 修复案例馆](https://thup.ai/zh/gallery) · [工程技术笔记](https://github.com/thup-ai/imaging-engineering/blob/main/README.zh-CN.md) · [管理已授权设备](https://thup.ai/zh/dashboard/settings#settings-api-key) · [llms.txt](https://thup.ai/llms.txt)
 
 ![MCP 终端交互演示 — 客户端多选弹窗、精准报价与港口合影内嵌对比滑块](./docs/media/demo-mcp-workflow.webp)
 
@@ -38,7 +38,7 @@
 | :--- | :--- | :--- | :--- |
 | **完全免费 · 宿主内置模式** *（AGY Nano Banana / GPT 内置额度）* | **完全免费（`$0`）**，用你自己的宿主额度，免注册 | 宿主端通常限 ~`1K–2K`；干净日常照表现不错 | 完整支持弹窗问答与滑块对比（`thup_create_compare_preview`）。但遇到粗颗粒老胶片且无预滤波时，直出 Nano Banana 会放大**满屏粗砂纸/蠕虫纹（`L20 = 34.6`）**。 |
 | **直连 GPT Image 2** *（通用生图模型）* | 使用你自己的 GPT 额度 | `2944×2816`（约 `8.3 MP`）· **明显画面缩放与位移偏移** | 噪点清干净了，但臆造粉红色衣边、**手势与人物位置偏移**，且**婴儿五官神态明显变脸**。 |
-| **可选 THUP.AI 4K 管线** | 可选 `THUP_API_KEY`（2K `2 积分` / 4K `4 积分`，失败自动全额退） | **真 4K（`4148×3968`，`16.5 MP`）** · **`0.0 px` 画面偏移** | **THUP PureFrame 4.2 MP** 将平坦区蠕虫纹能量降低 **`-56.9%`（`L20 = 14.9`）**，肤质细腻、蕾丝锐利、人物相貌与像素位置逐帧锁定。 |
+| **可选 THUP.AI 4K 管线** | 一键官网单设备授权（2K `2 积分` / 4K `4 积分`，失败自动全额退） | **真 4K（`4148×3968`，`16.5 MP`）** · **`0.0 px` 画面偏移** | **THUP PureFrame 4.2 MP** 将平坦区蠕虫纹能量降低 **`-56.9%`（`L20 = 14.9`）**，肤质细腻、蕾丝锐利、人物相貌与像素位置逐帧锁定。 |
 
 ### 1:1 原尺寸局部清晰度对照 *（二十世纪中叶 · 港口合影）*
 
@@ -101,12 +101,14 @@
 
 ---
 
-## 30 秒快速接入（免 API 密钥即可体验免费模式）
+## 30 秒快速接入（零密钥配置）
 
-不填 `THUP_API_KEY` 也能立刻使用全部免费能力（`thup_inspect_photo` + 多轮弹窗问答 + 宿主自带生图 + `thup_create_compare_preview` 滑块预览）；仅在需要可选 2K/4K 云端管线时，再去 [thup.ai/zh/dashboard/settings](https://thup.ai/zh/dashboard/settings) 生成一把个人密钥填入 `env.THUP_API_KEY`。
+一次安装、**无需配置任何 API 密钥或环境变量**：
+- **免费本机模式**（`thup_inspect_photo` + 多轮弹窗问答 + 宿主自带生图 + `thup_create_compare_preview` 滑块预览）离线即用，完全免登录。
+- **可选 2K/4K 云端管线**：首次调用云端修复（或执行 `npx -y @thup-ai/mcp login`）时，插件会自动打开 `thup.ai` 官网完成**单设备一键安全授权**（同一台电脑上的所有 AI 客户端共用，换新电脑自动顶替旧设备，随时可在 [thup.ai/zh/dashboard/settings](https://thup.ai/zh/dashboard/settings#settings-api-key) 一键断开）。
 
 ### Antigravity（`agy`）— 原生插件 + 内置免费生图开箱即用
-仓库根目录原生提供 `plugin.json`、`mcp_config.json` 与 `skills/thup-restore/SKILL.md`。写入 `~/.gemini/config/mcp_config.json`（免费模式无需填 `env`）：
+仓库根目录原生提供 `plugin.json`、`mcp_config.json` 与 `skills/thup-restore/SKILL.md`。写入 `~/.gemini/config/mcp_config.json`：
 ```json
 {
   "mcpServers": {
@@ -124,7 +126,7 @@
 /plugin marketplace add thup-ai/thup-mcp
 /plugin install thup-restore@thup-ai
 ```
-或直接添加 MCP（启用可选 2K/4K 云端线路时追加 `-e THUP_API_KEY=thup_sk_...`）：
+或直接添加 MCP：
 ```bash
 claude mcp add --scope user thup-ai -- npx -y @thup-ai/mcp
 ```
@@ -160,13 +162,15 @@ codex mcp add thup-ai -- npx -y @thup-ai/mcp
         args:
           - '-y'
           - '@thup-ai/mcp'
-        env:
-          THUP_API_KEY: !!js 'process.env.THUP_API_KEY'
 ```
 
-### 单独安装 Skill（`skills.sh`）与一键配置打印
+### 命令行授权与一键配置打印
 ```bash
 npx skills add thup-ai/thup-mcp --skill thup-restore
+
+npx -y @thup-ai/mcp login           # 可选：立即在浏览器授权当前电脑
+npx -y @thup-ai/mcp status          # 查看本机授权状态
+npx -y @thup-ai/mcp logout          # 清除本机保存的授权
 
 npx -y @thup-ai/mcp config agy      # Antigravity JSON
 npx -y @thup-ai/mcp config dsh      # DeepSeek Harness Cordis YAML

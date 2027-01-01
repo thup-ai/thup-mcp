@@ -1,14 +1,16 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import {
   COMPARE_APP_URI,
+  createPkceChallenge,
   formatClientConfig,
   inspectImageBytes,
   MCP_APP_MIME_TYPE,
   PRICING_URL,
+  readStoredCredentials,
   SETTINGS_URL,
   ThupMcpServer,
   unitsToCredits,
@@ -28,9 +30,11 @@ function makeMinimalPng(width: number, height: number): Uint8Array {
 }
 
 let tempDir: string;
+let credsPath: string;
 
 beforeEach(async () => {
   tempDir = await mkdtemp(join(tmpdir(), "thup-mcp-test-"));
+  credsPath = join(tempDir, "creds", "credentials.json");
 });
 
 afterEach(async () => {
@@ -47,17 +51,22 @@ test("inspectImageBytes parses PNG dimensions & aspect ratio locally with zero d
   expect(unitsToCredits(25)).toBe(2.5);
 });
 
-test("MCP initialize, tools/list, and free offline thup_inspect_photo work without THUP_API_KEY", async () => {
+test("MCP initialize, tools/list, and free offline thup_inspect_photo work with zero credentials", async () => {
   const photoPath = join(tempDir, "archive-1950.png");
   await writeFile(photoPath, makeMinimalPng(1600, 1200));
 
-  const server = new ThupMcpServer({ apiKey: "" });
+  const server = new ThupMcpServer({
+    apiKey: "",
+    credentialsPath: credsPath,
+    autoAuthorize: false,
+  });
   const initRes = await server.handleRequest({ id: 1, method: "initialize" });
   const initResult = initRes?.result as {
-    serverInfo: { name: string };
+    serverInfo: { name: string; version: string };
     capabilities: { tools: object; resources: object };
   };
   expect(initResult.serverInfo.name).toBe("@thup-ai/mcp");
+  expect(initResult.serverInfo.version).toBe("1.1.0");
   expect(initResult.capabilities.resources).toBeDefined();
 
   const listRes = await server.handleRequest({ id: 2, method: "tools/list" });
@@ -65,6 +74,8 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
   expect(tools.map((t) => t.name)).toEqual([
     "thup_inspect_photo",
     "thup_create_compare_preview",
+    "thup_connect_account",
+    "thup_disconnect_account",
     "thup_account_balance",
     "thup_quote_restore",
     "thup_start_restore",
@@ -119,7 +130,7 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
   expect(parsed.clientGuidedInterview.nativePopupTools.claudeCode).toBe("AskUserQuestion");
   expect(parsed.clientGuidedInterview.rounds.map((r) => r.round)).toEqual([1, 2, 3]);
 
-  // Hosted tool without key returns actionable SETTINGS_URL guidance
+  // Hosted tool with autoAuthorize=false returns actionable AUTH_REQUIRED guidance
   const balRes = await server.handleRequest({
     id: 4,
     method: "tools/call",
@@ -127,7 +138,164 @@ test("MCP initialize, tools/list, and free offline thup_inspect_photo work witho
   });
   const balResult = balRes?.result as { isError?: boolean; content: { text: string }[] };
   expect(balResult.isError).toBe(true);
+  expect(balResult.content[0]!.text).toContain("AUTH_REQUIRED");
   expect(balResult.content[0]!.text).toContain(SETTINGS_URL);
+});
+
+test("Single-device browser PKCE auto-authorization: opens thup.ai/mcp-authorize, rejects bad state, exchanges codeVerifier, saves 0600 credentials, auto-recovers after 401 disconnect", async () => {
+  const issuedCode = `thup_ac_${"C".repeat(43)}`;
+  const token1 = `thup_sk_${"A".repeat(43)}`;
+  const token2 = `thup_sk_${"B".repeat(43)}`;
+  let activeToken = token1;
+  let browserOpenCount = 0;
+  let lastExpectedChallenge = "";
+  let lastExpectedPort = 0;
+  let lastExpectedState = "";
+
+  const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.toString();
+    const method = init?.method ?? "GET";
+
+    if (url.endsWith("/v1/restoration/account/mcp-auth/exchange") && method === "POST") {
+      // Must never send browser Origin header
+      expect(new Headers(init?.headers).get("Origin")).toBeNull();
+      const body = JSON.parse(String(init?.body)) as {
+        code: string;
+        codeVerifier: string;
+        state: string;
+        callbackPort: number;
+      };
+      expect(body.code).toBe(issuedCode);
+      expect(body.state).toBe(lastExpectedState);
+      expect(body.callbackPort).toBe(lastExpectedPort);
+      expect(createPkceChallenge(body.codeVerifier)).toBe(lastExpectedChallenge);
+      return Response.json({
+        accessToken: activeToken,
+        device: {
+          keyId: "key-1",
+          prefix: `${activeToken.slice(0, 14)}...${activeToken.slice(-4)}`,
+          deviceName: "Test MacBook",
+          createdAt: "2027-01-01T00:00:00.000Z",
+        },
+      });
+    }
+
+    if (url.endsWith("/v1/restoration/account/capabilities") && method === "GET") {
+      const auth = new Headers(init?.headers).get("Authorization");
+      if (auth !== `Bearer ${activeToken}`) {
+        return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
+      }
+      return Response.json({
+        purchasedCredits: { available: 120, reserved: 0 },
+      });
+    }
+
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+
+  const simulatedOpenBrowser = async (authorizeUrl: string) => {
+    browserOpenCount += 1;
+    const parsed = new URL(authorizeUrl);
+    expect(parsed.origin).toBe("https://thup.ai");
+    expect(parsed.pathname).toBe("/mcp-authorize");
+    expect(parsed.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(parsed.searchParams.get("verify")).toMatch(/^THUP-[2-9A-Z]{4}$/);
+
+    const port = Number(parsed.searchParams.get("port"));
+    const state = parsed.searchParams.get("state")!;
+    lastExpectedPort = port;
+    lastExpectedState = state;
+    lastExpectedChallenge = parsed.searchParams.get("code_challenge")!;
+
+    // Simulate user approving asynchronously after first rejecting a forged state CSRF probe
+    setTimeout(() => {
+      void (async () => {
+        const forgedRes = await fetch(
+          `http://127.0.0.1:${port}/callback?code=${encodeURIComponent(issuedCode)}&state=forged_state_1234567890`,
+        );
+        expect(forgedRes.status).toBe(400);
+
+        const okRes = await fetch(
+          `http://127.0.0.1:${port}/callback?code=${encodeURIComponent(issuedCode)}&state=${encodeURIComponent(state)}`,
+        );
+        expect(okRes.status).toBe(200);
+        expect(okRes.headers.get("X-Frame-Options")).toBe("DENY");
+        expect(okRes.headers.get("Cache-Control")).toBe("no-store");
+        expect(await okRes.text()).toContain("Device authorized");
+      })();
+    }, 20);
+    return true;
+  };
+
+  const server = new ThupMcpServer({
+    apiKey: "",
+    apiOrigin: "https://api.thup.ai",
+    webOrigin: "https://thup.ai",
+    credentialsPath: credsPath,
+    autoAuthorize: true,
+    openBrowser: simulatedOpenBrowser,
+    fetchImpl: fakeFetch,
+  });
+
+  // 1. First cloud call triggers browser single-device authorization automatically and completes seamlessly
+  const bal1 = await server.handleRequest({
+    id: 100,
+    method: "tools/call",
+    params: { name: "thup_account_balance", arguments: {} },
+  });
+  const bal1Data = (bal1?.result as { structuredContent: { availableCredits: number } })
+    .structuredContent;
+  expect(bal1Data.availableCredits).toBe(12);
+  expect(browserOpenCount).toBe(1);
+
+  // Saved credentials are stored with 0600 permissions on Unix
+  const stored1 = await readStoredCredentials("https://api.thup.ai", credsPath);
+  expect(stored1?.accessToken).toBe(token1);
+  expect(stored1?.deviceName).toBe("Test MacBook");
+  if (platform() !== "win32") {
+    const info = await stat(credsPath);
+    expect(info.mode & 0o777).toBe(0o600);
+  }
+
+  // 2. Subsequent call reuses saved credentials without opening the browser again
+  const bal2 = await server.handleRequest({
+    id: 101,
+    method: "tools/call",
+    params: { name: "thup_account_balance", arguments: {} },
+  });
+  expect(
+    (bal2?.result as { structuredContent: { availableCredits: number } })
+      .structuredContent.availableCredits,
+  ).toBe(12);
+  expect(browserOpenCount).toBe(1);
+
+  // 3. Simulate user disconnecting this device in Settings (token1 -> 401):
+  // MCP wipes stale local credentials and automatically re-authorizes with token2!
+  activeToken = token2;
+  const bal3 = await server.handleRequest({
+    id: 102,
+    method: "tools/call",
+    params: { name: "thup_account_balance", arguments: {} },
+  });
+  expect(
+    (bal3?.result as { structuredContent: { availableCredits: number } })
+      .structuredContent.availableCredits,
+  ).toBe(12);
+  expect(browserOpenCount).toBe(2);
+  const stored2 = await readStoredCredentials("https://api.thup.ai", credsPath);
+  expect(stored2?.accessToken).toBe(token2);
+
+  // 4. thup_disconnect_account clears local credentials cleanly
+  const disc = await server.handleRequest({
+    id: 103,
+    method: "tools/call",
+    params: { name: "thup_disconnect_account", arguments: {} },
+  });
+  expect(
+    (disc?.result as { structuredContent: { disconnectedLocally: boolean } })
+      .structuredContent.disconnectedLocally,
+  ).toBe(true);
+  expect(await readStoredCredentials("https://api.thup.ai", credsPath)).toBeNull();
 });
 
 test("Full paid Quick Restore flow: quote -> explicit confirmation guard -> start -> download to disk", async () => {
@@ -160,7 +328,7 @@ test("Full paid Quick Restore flow: quote -> explicit confirmation guard -> star
           outputHeight: 3968,
           imageCredits: 40,
           totalReservedCredits: 40,
-          expiresAt: "2026-12-29T12:00:00.000Z",
+          expiresAt: "2027-01-01T12:00:00.000Z",
         },
         quoteToken: "v2.payload.sig",
       });
@@ -199,6 +367,7 @@ test("Full paid Quick Restore flow: quote -> explicit confirmation guard -> star
   const server = new ThupMcpServer({
     apiKey: "thup_sk_testkey_123456789012345678901234567890",
     apiOrigin: "https://api.thup.ai",
+    credentialsPath: credsPath,
     fetchImpl: fakeFetch,
   });
 
@@ -334,6 +503,7 @@ test("OUT_OF_CREDITS surfaces pricing URL cleanly", async () => {
 
   const server = new ThupMcpServer({
     apiKey: "thup_sk_testkey_123456789012345678901234567890",
+    credentialsPath: credsPath,
     fetchImpl: fakeFetch,
   });
   const res = await server.handleRequest({
@@ -347,34 +517,44 @@ test("OUT_OF_CREDITS surfaces pricing URL cleanly", async () => {
   expect(out.content[0]!.text).toContain(PRICING_URL);
 });
 
-test("formatClientConfig generates valid configs for AGY, DSH, Claude Code, Cursor, and Codex", () => {
+test("formatClientConfig generates zero-key configs for AGY, DSH, Claude Code, Cursor, and Codex", () => {
   const agy = JSON.parse(formatClientConfig("agy")) as {
-    mcpServers: Record<string, { command: string; args: string[] }>;
+    mcpServers: Record<string, { command: string; args: string[]; env?: unknown }>;
   };
   expect(agy.mcpServers["thup-ai"]?.command).toBe("npx");
   expect(agy.mcpServers["thup-ai"]?.args).toEqual(["-y", "@thup-ai/mcp"]);
+  expect(agy.mcpServers["thup-ai"]?.env).toBeUndefined();
 
   const cursor = JSON.parse(formatClientConfig("cursor")) as {
-    mcpServers: Record<string, { type?: string }>;
+    mcpServers: Record<string, { type?: string; env?: unknown }>;
   };
   expect(cursor.mcpServers["thup-ai"]?.type).toBe("stdio");
+  expect(cursor.mcpServers["thup-ai"]?.env).toBeUndefined();
 
   const dsh = formatClientConfig("dsh");
   expect(dsh).toContain("@deepseek-ai/dsh-mcp-client");
   expect(dsh).toContain("serverName: thup-ai");
-  expect(dsh).toContain("THUP_API_KEY: !!js 'process.env.THUP_API_KEY'");
+  expect(dsh).not.toContain("THUP_API_KEY");
 
-  expect(formatClientConfig("claude")).toContain("claude mcp add");
-  expect(formatClientConfig("codex")).toContain("codex mcp add");
+  expect(formatClientConfig("claude")).toBe(
+    "claude mcp add --scope user thup-ai -- npx -y @thup-ai/mcp",
+  );
+  expect(formatClientConfig("codex")).toBe(
+    "codex mcp add thup-ai -- npx -y @thup-ai/mcp",
+  );
 });
 
-test("Free Host-Native Mode: thup_create_compare_preview works offline with zero API key and feeds MCP App slider", async () => {
+test("Free Host-Native Mode: thup_create_compare_preview works offline with zero credentials and feeds MCP App slider", async () => {
   const origPath = join(tempDir, "host-orig.png");
   const freeOutPath = join(tempDir, "host-free-restored.png");
   await writeFile(origPath, makeMinimalPng(1024, 768));
   await writeFile(freeOutPath, makeMinimalPng(1536, 1152));
 
-  const server = new ThupMcpServer({ apiKey: "" });
+  const server = new ThupMcpServer({
+    apiKey: "",
+    credentialsPath: credsPath,
+    autoAuthorize: false,
+  });
   const res = await server.handleRequest({
     id: 30,
     method: "tools/call",

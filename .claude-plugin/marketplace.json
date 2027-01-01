@@ -9,7 +9,7 @@
       "name": "thup-restore",
       "source": "./",
       "description": "THUP.AI Quick Restore MCP server and Agent Skill (2K/4K archival photo restoration with THUP PureFrame + free local photo inspection).",
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ]
 }
