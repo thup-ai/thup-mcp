@@ -4,7 +4,7 @@
   "description": "All-in-one Photo Restoration MCP server, Agent Skill & zero-dependency TypeScript imaging engines (4K Spot Heal, sub-pixel Before/After Alignment, 128 MB Edge GenAI Image I/O) for AGY, Claude Code, Cursor, Codex & DSH.",
   "type": "module",
   "bin": {
-    "thup-mcp": "./dist/cli.js"
+    "thup-mcp": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -71,7 +71,7 @@
   "homepage": "https://thup.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/thup-ai/thup-mcp.git"
+    "url": "git+https://github.com/thup-ai/thup-mcp.git"
   },
   "bugs": {
     "url": "https://github.com/thup-ai/thup-mcp/issues"
